@@ -31,7 +31,10 @@ function readBasicCredentials(header: string | null) {
 
 export function proxy(request: NextRequest) {
   const hostname = request.nextUrl.hostname;
-  if (hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1") {
+  const forwardedByCloudflare = Boolean(
+    request.headers.get("cf-ray") || request.headers.get("cf-connecting-ip"),
+  );
+  if (!forwardedByCloudflare && (hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1")) {
     return NextResponse.next();
   }
 
