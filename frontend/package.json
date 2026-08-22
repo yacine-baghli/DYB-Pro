@@ -1,7 +1,7 @@
 {
   "name": "foldsmith-bati4",
   "version": "0.1.0",
-  "description": "Independent local molecular workbench with an optional server-side OpenAI co-scientist.",
+  "description": "Independent local molecular workbench with integrated DYB Pro and Pharmakon research workflows.",
   "scripts": {
     "dev": "next dev --port 3824 --hostname 127.0.0.1",
     "build": "next build",
@@ -11,7 +11,8 @@
     "compute:setup": "sh compute/setup.sh",
     "compute:status": ".compute/env/bin/python -c \"import rdkit, openmm, vina, MDAnalysis; print('RDKit', rdkit.__version__, '| OpenMM', openmm.__version__, '| Vina', vina.__version__, '| MDAnalysis', MDAnalysis.__version__)\"",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run build"
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
     "lucide-react": "^1.33.0",
@@ -22,10 +23,16 @@
     "react-dom": "^19.2.3"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
     "@types/node": "^26.2.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
-    "typescript": "^5.9.3"
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.8"
   },
   "private": true
 }

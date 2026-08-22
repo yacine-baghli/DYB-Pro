@@ -1,12 +1,15 @@
 """JSON Schemas for structured handoff between the orchestrator and child agents.
 
 These are passed to the Devin API as `structured_output_schema`, so every agent returns
-machine-readable results that Foldsmith can validate, score and commit.
+machine-readable results that DYB Pro can validate, score and commit.
 """
 
 from __future__ import annotations
 
+from app.devin.pharma_schemas import PHARMA_ROLE_SCHEMAS, PHARMA_ROLES
+
 ROLES = ("sequence", "structure", "docking", "literature", "ranking")
+ALL_ROLES = (*ROLES, *PHARMA_ROLES)
 
 CANDIDATE_SCHEMA = {
     "type": "object",
@@ -154,6 +157,8 @@ ROLE_SCHEMAS = {
     "docking": CANDIDATE_LIST_SCHEMA,
     "literature": LITERATURE_SCHEMA,
     "ranking": RANKING_SCHEMA,
+    "orchestrator": PLAN_SCHEMA,
+    **PHARMA_ROLE_SCHEMAS,
 }
 
 
