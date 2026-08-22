@@ -37,7 +37,7 @@ def _client(settings: Settings):
 
 
 def _sampling_kwargs(model: str) -> dict:
-    """Newer reasoning/frontier models accept their default sampling policy only."""
+    """Reasoning-family models reject an explicit temperature parameter."""
     return {} if model.startswith("gpt-5") else {"temperature": 0.2}
 
 
