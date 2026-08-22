@@ -15,6 +15,7 @@ os.environ.update(
         "LOCAL_ARTIFACT_DIR": str(TMP / "artifacts"),
         "CELERY_TASK_ALWAYS_EAGER": "true",
         "ALLOW_LOCAL_SIMULATION": "true",
+        "DAEMON_LITERATURE_NETWORK": "false",
         "DEVIN_POLL_INTERVAL_SECONDS": "0",
         "SEED_ADMIN_API_KEY": "test-admin",
         "SEED_SCIENTIST_API_KEY": "test-scientist",

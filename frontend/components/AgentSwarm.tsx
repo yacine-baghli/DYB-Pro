@@ -3,8 +3,8 @@
 import type { AgentRun, Cycle } from "@/lib/api";
 
 function statusPill(status: string) {
-  if (status === "succeeded") return "pill ok";
-  if (status === "failed" || status === "cancelled") return "pill no";
+  if (status === "finished") return "pill ok";
+  if (status === "failed" || status === "cancelled" || status === "timeout") return "pill no";
   return "pill";
 }
 

@@ -5,6 +5,9 @@ from __future__ import annotations
 import csv
 import io
 import logging
+import posixpath
+import re
+import uuid
 
 from sqlalchemy.orm import Session
 
@@ -22,6 +25,16 @@ CONTENT_TYPES = {
     "cif": "chemical/x-cif",
     "csv": "text/csv",
 }
+
+
+_UNSAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def safe_object_name(filename: str) -> str:
+    """Client filenames never reach the storage key verbatim: no directories, no traversal."""
+    base = posixpath.basename((filename or "").replace("\\", "/")).strip()
+    base = _UNSAFE_NAME.sub("_", base).lstrip(".")[:120]
+    return base or f"upload-{uuid.uuid4().hex[:8]}"
 
 
 def detect_kind(filename: str, text: str) -> str:
@@ -48,7 +61,7 @@ def detect_kind(filename: str, text: str) -> str:
 
 
 def _store(db: Session, project: Project, kind: str, filename: str, data: bytes) -> Artifact:
-    key = f"{project.id}/uploads/{filename}"
+    key = f"{project.id}/uploads/{uuid.uuid4().hex[:8]}-{safe_object_name(filename)}"
     stored = store.put(key, data, content_type=CONTENT_TYPES.get(kind, "text/plain"))
     artifact = Artifact(
         project_id=project.id,

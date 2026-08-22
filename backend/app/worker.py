@@ -26,15 +26,24 @@ celery_app.conf.update(
     task_time_limit=int(settings.devin_session_timeout_seconds) + 900,
     task_soft_time_limit=int(settings.devin_session_timeout_seconds) + 600,
     worker_hijack_root_logger=False,
+    beat_schedule={
+        "research-daemon-tick": {
+            "task": "foldsmith.daemon_tick",
+            "schedule": settings.daemon_tick_seconds,
+        }
+    },
 )
 
 
 @celery_app.task(name="foldsmith.run_cycle", bind=True, max_retries=1)
 def run_cycle_task(self, cycle_id: str) -> dict:
+    from app.security import record_usage
     from app.services.cycle import run_cycle
 
     with session_scope() as db:
         cycle = run_cycle(db, cycle_id)
+        # ACUs are only known once the cycle finishes, so the budget is debited here.
+        record_usage(db, cycle.user_id, "acu", cycle.acus_used, cycle.id)
         return {
             "cycle_id": cycle.id,
             "status": cycle.status,
@@ -59,6 +68,45 @@ def cancel_cycle_task(cycle_id: str, reason: str = "cancelled by scientist") -> 
             cycle.error = reason
             cycle.finished_at = utcnow()
         return {"cancelled": count, "status": cycle.status}
+
+
+@celery_app.task(name="foldsmith.daemon_tick")
+def daemon_tick_task(limit: int = 4) -> dict:
+    """Celery-beat heartbeat of the always-on Research Daemon: drain whatever is due."""
+    from app.services import daemon as daemon_svc
+
+    if not settings.daemon_enabled:
+        return {"processed": 0, "disabled": True}
+    with session_scope() as db:
+        outcomes = daemon_svc.process_pending(db, limit=limit)
+        return {"processed": len(outcomes), "outcomes": outcomes}
+
+
+@celery_app.task(name="foldsmith.daemon_task", bind=True, max_retries=0)
+def daemon_task(self, task_id: str) -> dict:
+    """Run one queued daemon task immediately (used when an event should not wait for the tick)."""
+    from app.models import DaemonTask
+    from app.services import daemon as daemon_svc
+
+    with session_scope() as db:
+        task = db.get(DaemonTask, task_id)
+        if task is None:
+            return {"status": "failed", "error": "unknown task"}
+        if task.status != "queued":
+            return {"status": task.status, "skipped": True}
+        task.status = "processing"
+        task.attempts = int(task.attempts or 0) + 1
+        db.flush()
+        return daemon_svc.run_task(db, task)
+
+
+def enqueue_daemon_task(task_id: str) -> str | None:
+    """Hand a task to the worker; if no broker is reachable the tick or API picks it up later."""
+    try:
+        return daemon_task.delay(task_id).id
+    except Exception as exc:  # broker down: the queue is durable, so nothing is lost
+        logger.warning("celery unavailable (%s); daemon task %s stays queued", exc, task_id)
+        return None
 
 
 def enqueue_cycle(cycle_id: str) -> str | None:

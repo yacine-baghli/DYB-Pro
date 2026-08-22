@@ -19,6 +19,7 @@ from app.devin.runner import PROVIDER_DEVIN, AgentSupervisor, LaunchSpec
 from app.devin.schemas import PLAN_SCHEMA, ROLES, schema_for
 from app.models import AgentRun, Artifact, DesignCycle, Observation, Project, ProteinCommit, utcnow
 from app.services import analysis, learning, ranking, wetlab
+from app.services import daemon as daemon_svc
 from app.services.evaluation import Candidate, Evaluation, evaluate_all
 from app.storage import store
 from app.toolkit import developability as dev
@@ -472,7 +473,9 @@ def run_cycle(db: Session, cycle_id: str, sleep=time.sleep) -> DesignCycle:
                 continue
             role = role_by_label.get(cand.label, "sequence")
             source_run = next((r for r in runs if r.role == role), None)
-            mutation_summary = "+".join(m.get("mutation") for m in ev.mutations) or "no change"
+            mutation_summary = (
+                "+".join(m["mutation"] for m in ev.mutations if m.get("mutation")) or "no change"
+            )
             structure_key = _store_structure(project.id, f"{cycle.id[:8]}-{cand.label}", ev.structure_pdb, db)
             commit = commit_design(
                 db,
@@ -558,6 +561,11 @@ def run_cycle(db: Session, cycle_id: str, sleep=time.sleep) -> DesignCycle:
                 "narrative": narrative,
             },
         )
+        db.commit()
+        # every fold that became a version wakes the always-on Research Daemon
+        for commit in commits:
+            daemon_svc.notify(db, project, "version_created", commit_id=commit.id,
+                              payload={"cycle_id": cycle.id, "round": cycle.round})
         db.commit()
         return cycle
 

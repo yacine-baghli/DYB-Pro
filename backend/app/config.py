@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     agent_max_attempts: int = 2
     allow_local_simulation: bool = True
 
+    # Research daemon
+    daemon_enabled: bool = True
+    daemon_tick_seconds: float = 5.0
+    daemon_debounce_seconds: float = 6.0
+    daemon_max_attempts: int = 3
+    daemon_child_acu_limit: int = 4
+    daemon_child_timeout_seconds: float = 420.0
+    daemon_literature_network: bool = True
+
     # OpenAI
     openai_api_key: str | None = None
     openai_model: str = "gpt-4.1-mini"

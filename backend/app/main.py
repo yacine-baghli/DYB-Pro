@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.research_routes import router as research_router
 from app.api.routes import router
 from app.config import get_settings
 from app.db import init_db, session_scope
@@ -46,14 +47,17 @@ app = FastAPI(
     description=DESCRIPTION,
     lifespan=lifespan,
 )
+_cors_origins = settings.cors_origin_list or ["*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list or ["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    # credentials with a wildcard origin is not a combination we are willing to ship
+    allow_credentials="*" not in _cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 app.include_router(router, prefix="/api")
+app.include_router(research_router, prefix="/api")
 
 
 @app.get("/", include_in_schema=False)

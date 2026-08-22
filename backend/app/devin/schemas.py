@@ -148,12 +148,223 @@ RANKING_SCHEMA = {
     "additionalProperties": False,
 }
 
+# ------------------------------------------------- research daemon child roles
+
+RESEARCH_ROLES = (
+    "research-daemon",
+    "research-literature",
+    "research-metrics",
+    "wetlab-planner",
+    "learn-from-results",
+    "insight-reporter",
+)
+
+DAEMON_SCHEMA = {
+    "type": "object",
+    "required": ["change_summary", "spawn"],
+    "properties": {
+        "change_summary": {"type": "string", "description": "what changed since the last event"},
+        "spawn": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+                "type": "object",
+                "required": ["role", "task"],
+                "properties": {
+                    "role": {"type": "string", "enum": [r for r in RESEARCH_ROLES if r != "research-daemon"]},
+                    "task": {"type": "string"},
+                    "acu_limit": {"type": "integer", "minimum": 1, "maximum": 20},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "skip_reason": {"type": "string", "description": "why a role was not spawned"},
+        "open_questions": {"type": "array", "items": {"type": "string"}},
+    },
+    "additionalProperties": False,
+}
+
+RESEARCH_LITERATURE_SCHEMA = {
+    "type": "object",
+    "required": ["findings"],
+    "properties": {
+        "findings": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["claim", "citation"],
+                "properties": {
+                    "claim": {"type": "string"},
+                    "citation": {"type": "string"},
+                    "metric": {"type": "string"},
+                    "value": {"type": "number"},
+                    "unit": {"type": "string"},
+                    "implication": {"type": "string"},
+                    "contradicts_prediction": {"type": "boolean"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "next_experiment_hint": {"type": "string"},
+        "unknowns": {"type": "array", "items": {"type": "string"}},
+    },
+    "additionalProperties": False,
+}
+
+METRICS_REVIEW_SCHEMA = {
+    "type": "object",
+    "required": ["metric_notes"],
+    "properties": {
+        "metric_notes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["metric", "interpretation"],
+                "properties": {
+                    "metric": {"type": "string"},
+                    "interpretation": {"type": "string"},
+                    "moved_beyond_uncertainty": {"type": "boolean"},
+                    "wetlab_risk": {"type": "string"},
+                    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "recommended_assays": {"type": "array", "items": {"type": "string"}},
+        "analysis": {"type": "string"},
+    },
+    "additionalProperties": False,
+}
+
+WETLAB_PLAN_SCHEMA = {
+    "type": "object",
+    "required": ["assays", "thresholds"],
+    "properties": {
+        "constructs": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["label", "rationale"],
+                "properties": {
+                    "label": {"type": "string"},
+                    "host": {"type": "string"},
+                    "route": {"type": "string"},
+                    "mutations": {"type": "array", "items": {"type": "string"}},
+                    "rationale": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "assays": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": ["assay", "why"],
+                "properties": {
+                    "assay": {"type": "string"},
+                    "why": {"type": "string"},
+                    "measures": {"type": "array", "items": {"type": "string"}},
+                    "cost_usd": {"type": "number"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "controls": {"type": "array", "items": {"type": "string"}},
+        "thresholds": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["metric", "accept"],
+                "properties": {
+                    "metric": {"type": "string"},
+                    "accept": {"type": "string"},
+                    "decision_if_missed": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "failure_modes": {"type": "array", "items": {"type": "string"}},
+        "rationale": {"type": "string"},
+    },
+    "additionalProperties": False,
+}
+
+LEARN_SCHEMA = {
+    "type": "object",
+    "required": ["residual_notes"],
+    "properties": {
+        "residual_notes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["metric", "explanation"],
+                "properties": {
+                    "metric": {"type": "string"},
+                    "explanation": {"type": "string"},
+                    "within_noise": {"type": "boolean"},
+                    "prediction_change": {"type": "string"},
+                    "distinguishing_experiment": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "hypothesis_updates": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["statement", "verdict"],
+                "properties": {
+                    "statement": {"type": "string"},
+                    "verdict": {"type": "string", "enum": ["supported", "refuted", "undecided"]},
+                    "reason": {"type": "string"},
+                },
+                "additionalProperties": False,
+            },
+        },
+        "lessons": {"type": "array", "items": {"type": "string"}},
+    },
+    "additionalProperties": False,
+}
+
+INSIGHT_SCHEMA = {
+    "type": "object",
+    "required": ["headline", "lessons", "proposal"],
+    "properties": {
+        "headline": {"type": "string"},
+        "lessons": {"type": "array", "items": {"type": "string"}},
+        "proposal": {
+            "type": "object",
+            "required": ["label", "rationale"],
+            "properties": {
+                "label": {"type": "string"},
+                "mutations": {"type": "array", "items": {"type": "string"}},
+                "construct_change": {"type": "string"},
+                "target_metric": {"type": "string"},
+                "predicted_effect": {"type": "number"},
+                "predicted_sd": {"type": "number"},
+                "rationale": {"type": "string"},
+                "falsified_by": {"type": "string"},
+                "citations": {"type": "array", "items": {"type": "string"}},
+            },
+            "additionalProperties": False,
+        },
+    },
+    "additionalProperties": False,
+}
+
 ROLE_SCHEMAS = {
     "sequence": CANDIDATE_LIST_SCHEMA,
     "structure": CANDIDATE_LIST_SCHEMA,
     "docking": CANDIDATE_LIST_SCHEMA,
     "literature": LITERATURE_SCHEMA,
     "ranking": RANKING_SCHEMA,
+    "research-daemon": DAEMON_SCHEMA,
+    "research-literature": RESEARCH_LITERATURE_SCHEMA,
+    "research-metrics": METRICS_REVIEW_SCHEMA,
+    "wetlab-planner": WETLAB_PLAN_SCHEMA,
+    "learn-from-results": LEARN_SCHEMA,
+    "insight-reporter": INSIGHT_SCHEMA,
 }
 
 
