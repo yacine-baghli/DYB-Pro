@@ -139,7 +139,12 @@ export default function LabelStudio({
         onChange={(e) => setNote(e.target.value)}
       />
       <div className="row" style={{ marginTop: 8 }}>
-        <button type="button" onClick={submit} disabled={selected.length === 0 || busy === "label"}>
+        <button
+          type="button"
+          data-testid="label-create"
+          onClick={submit}
+          disabled={selected.length === 0 || busy === "label"}
+        >
           {busy === "label" ? "saving…" : `save label (${selected.length} residues)`}
         </button>
         {selected.length > 0 && (

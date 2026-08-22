@@ -26,6 +26,13 @@ x-backend-env: &backend-env
   SEED_SCIENTIST_API_KEY: ${SEED_SCIENTIST_API_KEY:-foldsmith-demo-scientist}
   SEED_VIEWER_API_KEY: ${SEED_VIEWER_API_KEY:-foldsmith-demo-viewer}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  DAEMON_ENABLED: ${DAEMON_ENABLED:-true}
+  DAEMON_TICK_SECONDS: ${DAEMON_TICK_SECONDS:-5}
+  DAEMON_DEBOUNCE_SECONDS: ${DAEMON_DEBOUNCE_SECONDS:-6}
+  DAEMON_MAX_ATTEMPTS: ${DAEMON_MAX_ATTEMPTS:-3}
+  DAEMON_CHILD_ACU_LIMIT: ${DAEMON_CHILD_ACU_LIMIT:-4}
+  DAEMON_CHILD_TIMEOUT_SECONDS: ${DAEMON_CHILD_TIMEOUT_SECONDS:-420}
+  DAEMON_LITERATURE_NETWORK: ${DAEMON_LITERATURE_NETWORK:-true}
 
 services:
   db:
@@ -93,6 +100,15 @@ services:
     environment: *backend-env
     volumes:
       - artifacts:/data/artifacts
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # the always-on Research Daemon: beat enqueues foldsmith.daemon_tick every DAEMON_TICK_SECONDS
+  beat:
+    build: ./backend
+    command: ["celery", "-A", "app.worker.celery_app", "beat", "--loglevel=INFO"]
+    environment: *backend-env
     depends_on:
       api:
         condition: service_healthy

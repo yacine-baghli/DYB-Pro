@@ -27,9 +27,15 @@ open http://localhost:3000
 
 Three clicks: **Load demo project** → **Run design cycle** → **Export wet-lab shortlist**.
 
+Then the research loop: **seed demo campaign** → label a residue → watch the always-on Research
+Daemon react → **register simulated results** → read *what we learned v1 → latest* and the next-version
+proposal.
+
 See [DEMO.md](DEMO.md) for the narrated script, [REQUIREMENTS.md](REQUIREMENTS.md) for scope,
-[ARCHITECTURE.md](ARCHITECTURE.md) for the system design and
-[DEVIN_INTEGRATION.md](DEVIN_INTEGRATION.md) for exactly how the Devin API is used.
+[ARCHITECTURE.md](ARCHITECTURE.md) for the system design,
+[DEVIN_INTEGRATION.md](DEVIN_INTEGRATION.md) for exactly how the Devin API is used,
+[WETLAB_LOOP.md](WETLAB_LOOP.md) for predict → measure → learn → recalibrate, and
+[SKILLS/](SKILLS/README.md) for the six skill contracts.
 
 ## What's in the box
 
@@ -42,8 +48,14 @@ See [DEMO.md](DEMO.md) for the narrated script, [REQUIREMENTS.md](REQUIREMENTS.m
 | Real Devin API client + orchestrator/child fan-out | `backend/app/devin` |
 | Ranking, wet-lab pack, history digest, OpenAI analysis | `backend/app/services` |
 | Celery experiment queue with logs + retries | `backend/app/worker.py` |
-| Seeded demo project (GB1 + IgG1 CH3) | `backend/app/seed.py` |
+| Always-on Research Daemon (durable queue, debounce, append-only events) | `backend/app/services/daemon.py` |
+| Research Module: campaign, immutable paper cache, drift, insights | `backend/app/services/research.py` |
+| Wet-lab loop: predict, plan, simulate/ingest, residuals, recalibrate | `backend/app/services/wetlab_loop.py` |
+| Residue labels as first-class research objects | `backend/app/services/labels.py` |
+| Tested skills (literature, math, physics, chemistry, drug discovery, wet-lab metrics) | `backend/app/skills` + [`SKILLS/`](SKILLS/README.md) |
+| Seeded demo project (GB1 + IgG1 CH3) and 3-version campaign | `backend/app/seed.py`, `backend/app/services/demo_campaign.py` |
 | Backend tests | `backend/tests` |
+| Browser end-to-end tests | `frontend/e2e` |
 
 ## Modes
 
@@ -59,7 +71,7 @@ displayed:
 ## Development
 
 ```bash
-# backend: 50 tests, no network and no credentials needed
+# backend tests: no network and no credentials needed
 cd backend && pip install -r requirements.txt && pytest && ruff check .
 
 # api only (SQLite + local artifact storage fallback)
@@ -67,6 +79,9 @@ uvicorn app.main:app --reload
 
 # frontend
 cd frontend && npm install && npm run typecheck && npm run build
+
+# browser end-to-end (needs the API + web app running; see frontend/e2e/README.md)
+cd frontend && npx playwright install chromium && npm run e2e
 ```
 
 The compose stack runs Postgres, Redis, MinIO, the API, a Celery worker and the Next.js web app.

@@ -99,3 +99,42 @@ round *n+1* is constrained by what rounds *1…n* actually observed.
 `simulation.py` runs the same deterministic toolkit in-process so the demo works without credentials.
 It is labelled `local-simulation` on the cycle, on every run, on every commit, in the API and in the
 UI badge. It exists for reproducible tests and offline demos — it is not a Devin substitute.
+
+## 8. Research daemon topology
+
+The daemon is a second, long-lived topology that outlives any single design cycle:
+
+```
+research-daemon supervisor (1 long-lived session, tagged foldsmith:daemon)
++-- research-literature      ? OpenAlex / Semantic Scholar sweep for the changed version + labels
++-- research-metrics         ? recompute physics / chemistry / math metrics through skills
++-- wetlab-planner           ? risk report + information-per-dollar experiment pack
++-- learn-from-results       ? residuals, drift recalibration, hypothesis resolution
++-- insight-reporter         ? "v1 -> latest" summary and the next-version proposal
+```
+
+Every child receives a structured handoff containing the campaign digest (versions, labels, cached
+papers, drift), the skill catalogue with both JSON Schemas, and the specific question for its role.
+Children are ACU-capped by `DAEMON_CHILD_ACU_LIMIT` and time-capped by
+`DAEMON_CHILD_TIMEOUT_SECONDS`; sessions are tagged `foldsmith:daemon`,
+`foldsmith:campaign:<id>`, `foldsmith:role:<role>`.
+
+Fan-out breadth is per *event*, not per session count: a version-created event fans out over the
+changed version, the historical path and each affected label, which is where additional evidence
+actually comes from. Spawning redundant sessions would burn ACUs without adding information.
+
+### Degradation contract
+
+| Situation | Behaviour |
+| --- | --- |
+| `DEVIN_API_KEY` / `DEVIN_ORG_ID` missing | daemon runs the same passes in-process, every event and metric labelled `local-simulation`, UI shows the degraded banner |
+| Devin unreachable or rate-limited | `DaemonTask` rows stay queued with the error recorded, retried up to `DAEMON_MAX_ATTEMPTS`; nothing is marked done |
+| Session returns invalid structured output | run fails, event records the reason; no partial result is coerced into the research cache |
+
+A simulated or in-process pass is never attributed to a Devin session: `provider` and
+`devin_session_url` are stored per event and rendered verbatim in the daemon pane.
+
+### Daemon settings
+
+`DAEMON_ENABLED`, `DAEMON_TICK_SECONDS`, `DAEMON_DEBOUNCE_SECONDS`, `DAEMON_MAX_ATTEMPTS`,
+`DAEMON_CHILD_ACU_LIMIT`, `DAEMON_CHILD_TIMEOUT_SECONDS`, `DAEMON_LITERATURE_NETWORK`.

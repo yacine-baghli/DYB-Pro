@@ -117,3 +117,61 @@ implementations of published methods.
 | No `OPENAI_API_KEY` | narration + analysis fall back to deterministic summaries (`provider: heuristic`) |
 | MinIO down | artifact writes fall back to local volume path, flagged in the artifact record |
 | Worker down | API exposes queue depth; `CELERY_TASK_ALWAYS_EAGER` runs cycles inline |
+
+## Research Module + Research Daemon
+
+The design cycle produces versions; the Research Module owns what the campaign *learns* from them.
+
+```
+services/research.py       one ResearchProject per campaign, immutable paper cache, digests,
+                           metric definitions, hypotheses, "v1 -> latest" summary
+services/daemon.py         always-on supervisor: durable queue, debounce, coalescing, research
+                           passes, learn passes, heartbeat + degraded status
+services/wetlab_loop.py    predict -> risk -> plan -> simulate/ingest -> residuals -> drift
+services/labels.py         residue labels as versioned, first-class research objects
+services/proposal.py       ranked next-version proposal with target metric and rationale
+services/demo_campaign.py  seeded 3-version campaign, built through the same code paths
+app/skills/               the only sanctioned source of a number (see SKILLS/)
+worker.py                  celery beat "foldsmith.daemon_tick" every DAEMON_TICK_SECONDS
+```
+
+### Daemon data flow
+
+```
+version committed / label saved / results registered
+   -> daemon.notify()            durable DaemonTask row, debounced + coalesced (payloads kept)
+   -> celery beat tick           or POST /research/tick, or an inline call in eager mode
+   -> research_pass()            literature (cache first) -> skill metrics -> re-research the whole
+                                 v1..vN path -> wet-lab plan -> proposal + insight
+   -> learn_pass()               residuals -> drift update -> hypotheses resolved -> insight
+   -> ResearchEvent rows         append-only, sequence-numbered, never deleted
+```
+
+Nothing is dropped: a task is retried up to `DAEMON_MAX_ATTEMPTS` and coalesced duplicates keep
+their payloads under `payload.coalesced`. If Devin is unreachable, tasks stay queued, the daemon
+reports `degraded` with the reason, and the work is labelled `local-simulation` - never as Devin
+output.
+
+### Research tables
+
+```
+ResearchProject(id, project_id, name, question, knowledge_version, daemon_status, heartbeat_at)
+ResearchEvent(id, research_project_id, sequence_no, kind, trigger, role, summary, payload{},
+              skills_used[], citations[], provider, devin_session_url, parent_event_id, commit_id)
+ResearchPaper(id, research_project_id, paper_key, doi, title, abstract, year, venue, authors[],
+              url, source, citation, citation_count, relevance, extracted_metrics{}, query)
+MetricDefinition(id, name, unit, description, pass_rule{}, assay, citations[])
+Hypothesis(id, research_project_id, commit_id, statement, metric, predicted, status, evidence{})
+ResidueLabel(id, commit_id, kind, name, residues[], note, parent_label_id, superseded, created_by)
+WetlabPlan(id, research_project_id, commit_id, risk{}, constructs[], assays[], controls[],
+           thresholds[], total_cost_usd, information_per_usd, rationale, citations[])
+WetlabResult(id, commit_id, plan_id, source, measurements[], residuals{}, error_model{}, operator)
+DriftModel(id, research_project_id, metric, n_observations, bias, slope, intercept, residual_sd,
+           rmse, history[], method)
+DaemonTask(id, research_project_id, kind, commit_id, payload{}, status, attempts, run_after, error)
+```
+
+`WetlabResult.source` is one of `simulator`, `scientist` or an instrument label and is never
+rewritten; `error_model` records exactly how a simulated row was produced, including any documented
+systematic offset. The research graph links to the version graph through `commit_id` on events,
+labels, plans, results and hypotheses, so the lineage v1 -> vN carries both designs and evidence.

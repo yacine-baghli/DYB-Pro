@@ -45,10 +45,16 @@ export default function DaemonPane({
         </p>
       )}
       <div className="row" style={{ marginBottom: 10 }}>
-        <button type="button" className="secondary" onClick={onRefresh} disabled={busy === "refresh"}>
+        <button
+          type="button"
+          className="secondary"
+          data-testid="daemon-refresh"
+          onClick={onRefresh}
+          disabled={busy === "refresh"}
+        >
           queue research pass
         </button>
-        <button type="button" onClick={onTick} disabled={busy === "tick"}>
+        <button type="button" data-testid="daemon-tick" onClick={onTick} disabled={busy === "tick"}>
           {busy === "tick" ? "daemon working…" : "run due work now"}
         </button>
       </div>

@@ -66,7 +66,12 @@ export default function LearnedPane({
       )}
 
       <div className="row" style={{ marginTop: 12 }}>
-        <button type="button" onClick={onProposal} disabled={busy === "proposal"}>
+        <button
+          type="button"
+          data-testid="proposal-refresh"
+          onClick={onProposal}
+          disabled={busy === "proposal"}
+        >
           {busy === "proposal" ? "proposing…" : "propose next version"}
         </button>
       </div>

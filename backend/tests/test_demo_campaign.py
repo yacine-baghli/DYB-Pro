@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from app.models import Project
-from app.services import demo_campaign, research as research_svc
-from app.versioning import get_branch
 from app.seed import DEMO_FASTA
-from app.services import ingest
+from app.services import demo_campaign, ingest
+from app.services import research as research_svc
+from app.versioning import get_branch
 
 
 def _demo_project(db) -> Project:

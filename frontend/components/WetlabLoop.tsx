@@ -101,7 +101,12 @@ export default function WetlabLoop({
             </option>
           ))}
         </select>
-        <button type="button" onClick={() => onPlan(host, maxAssays)} disabled={busy === "plan"}>
+        <button
+          type="button"
+          data-testid="wetlab-plan"
+          onClick={() => onPlan(host, maxAssays)}
+          disabled={busy === "plan"}
+        >
           {busy === "plan" ? "planning…" : "propose wet-lab pack"}
         </button>
       </div>
@@ -163,7 +168,12 @@ export default function WetlabLoop({
               style={{ maxWidth: 110 }}
               aria-label="simulator seed"
             />
-            <button type="button" onClick={() => onSimulate(seed)} disabled={busy === "simulate"}>
+            <button
+              type="button"
+              data-testid="wetlab-simulate"
+              onClick={() => onSimulate(seed)}
+              disabled={busy === "simulate"}
+            >
               {busy === "simulate" ? "running simulator…" : "register simulated results"}
             </button>
             <span className="badge sim">simulator, not a real lab</span>

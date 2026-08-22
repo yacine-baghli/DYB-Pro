@@ -45,7 +45,33 @@ The header badge tells you which engine is live:
    ledger and the exclusions from round 1, so it never re-proposes what already failed. That is the
    compounding asset.
 
-## Second cycle (the part people remember)
+## The research loop (the part people remember)
+
+Below the design cycle sit panes 5-9: the always-on Research Daemon, the labelling studio, the
+immutable research cache, the wet-lab loop and *what we learned v1 -> latest*. The 90-second research
+path is five clicks:
+
+| # | Click | What a stranger sees |
+| - | ----- | -------------------- |
+| 1 | **seed demo campaign** | Builds the seeded history through the real code paths: three versions (GB1 wild-type -> `v2-core-packing` -> `v3-core-packing-stacked`), cached papers, one simulated wet-lab round per version, and a shrinking drift table. Takes ~1 min; the button disables once the campaign has results. |
+| 2 | **add label** in *Label residues* | Select residues, pick `liability`, save. The daemon queue depth jumps immediately — a label is a first-class research object, not a sticky note. |
+| 3 | **run due work now** in the daemon pane | The daemon detects what changed, replays cached research, searches papers, recomputes physics/chemistry/math metrics, updates drift, and appends a Research Event. Watch the event feed and the paper tab grow. |
+| 4 | **propose wet-lab pack → register simulated results** in *Wet-lab loop* | Ranked constructs, primers, assays by information per dollar, accept/reject thresholds — then a simulated measurement (`simulator, not a real lab`) with its documented error model. Or paste real CSV/JSON. |
+| 5 | **v1 → latest** pane | Lessons, per-metric drift with *shrinking* flags, and the next-version proposal: target metric, mutations, rationale, predicted wet-lab outcome, exclusions, skills used. |
+
+Seed it from the command line instead if you prefer:
+
+```bash
+docker compose exec api python -m app.seed          # users + demo project + full campaign
+curl -s -X POST -H "X-API-Key: $KEY" \
+  localhost:8000/api/projects/$PID/research/seed-campaign | jq '.versions, .drift_metrics'
+```
+
+The seeded campaign is intentionally not free of error: the simulator injects a documented systematic
+optimism (for example -3.4 C on Tm, recorded in `error_model.systematic_bias`), and the drift model
+learns it, so the absolute Tm residual shrinks across v1 -> v3. That is the product claim, visible.
+
+## Second cycle
 
 Run a second cycle without changing anything. Then check:
 

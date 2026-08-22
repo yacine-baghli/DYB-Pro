@@ -119,3 +119,74 @@ Devin is the autonomous research engine that produces both.
 Real folding networks (AlphaFold/ESMFold weights), real MD engines, LIMS integration, ordering
 APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they can be swapped in
 (`toolkit/folding.py::FoldingBackend`).
+
+## FR10 — Research Module (single source of truth per campaign)
+
+* FR10.1 One `ResearchProject` per design campaign; every protein version hangs off it.
+* FR10.2 Immutable research cache: paper records (DOI, title, abstract, extracted metrics,
+  citations, source, timestamps), metric definitions, hypotheses, successful and failed assays and
+  agent traces. Cached research is never discarded or overwritten.
+* FR10.3 Research events are append-only and sequence-numbered; the research graph links to the
+  version graph through `commit_id`.
+* FR10.4 On a new version vN the daemon researches vN *and* the path v1..vN, merges cached and fresh
+  knowledge, runs another pass, and only then proposes vN+1.
+* FR10.5 The UI answers "what we learned v1 -> latest": lessons, per-metric drift, actionable
+  insights and the predicted next mutation/construct.
+
+## FR11 — Always-on Research Daemon
+
+* FR11.1 Runs independently of the request cycle: Celery beat task `foldsmith.daemon_tick` every
+  `DAEMON_TICK_SECONDS`, plus a dedicated long-lived Devin supervisor session when credentialed.
+* FR11.2 Watches protein diffs, residue labels, new versions and incoming wet-lab results.
+* FR11.3 On any change it detects what changed, replays cached research, searches papers, recomputes
+  physics/chemistry/math metrics through skills, updates drift, and writes a Research Event.
+* FR11.4 Durable queue with debounce and coalescing; events are never dropped and coalesced payloads
+  are preserved. Failed work is retried up to `DAEMON_MAX_ATTEMPTS` with the error recorded.
+* FR11.5 Exposes heartbeat, provider, queue depth and degraded status. When Devin is unreachable the
+  work stays queued and is labelled `local-simulation`; simulated work is never presented as Devin
+  execution.
+
+## FR12 — Wet-lab loop
+
+* FR12.1 Predict expression (host/temperature/media), solubility, purification recovery,
+  Tm/stability, aggregation, disulfide/PTM liabilities, binding or activity assay choice, yield,
+  cost and named failure modes for a folded, committed version and its labels.
+* FR12.2 Propose a minimal pack that maximises information per dollar: ranked constructs with
+  primers, ranked assays, controls, accept/reject thresholds, cost and days.
+* FR12.3 Accept results from a scientist (structured rows or pasted CSV/JSON) or from the simulator:
+  expression, yield, Tm, KD/kon/koff, activity, aggregation, notes, files.
+* FR12.4 Results commit back onto the same version and spawn a learn event; residuals are computed
+  per metric and drift models are updated and used to recalibrate the next proposal.
+* FR12.5 The simulator samples from the predicted distribution widened by published assay noise,
+  records its full error model and seed, and is always labelled `simulator`.
+
+## FR13 — Skills
+
+* FR13.1 `skill.literature`, `skill.math`, `skill.physics`, `skill.chemistry`,
+  `skill.drug_discovery`, `skill.wetlab_metrics` are executable modules with pydantic input/output
+  models, unit tests and a one-page contract in `SKILLS/`.
+* FR13.2 Every metric carries value, unit, sd, method, skill and citations.
+* FR13.3 A metric with no skill provenance is rejected (`skills.require_skill_metrics`), so no agent
+  can claim a number a skill did not produce.
+* FR13.4 Literature access uses open metadata only (OpenAlex, Semantic Scholar, optional PubMed);
+  paywalled PDFs are never scraped, and the cache makes passes work offline.
+
+## FR14 — Protein labelling
+
+* FR14.1 Select residues or regions and attach labels: active site, liability, epitope, mutation
+  intent, free-text note.
+* FR14.2 Labels are first-class research objects: versioned per commit, cached, and consumed by the
+  next research pass.
+* FR14.3 Saving a label notifies the daemon immediately.
+* FR14.4 Labels may be refined: a refinement nests under its parent and supersedes it without
+  deleting history.
+
+## FR15 — Demo completeness
+
+* FR15.1 A seeded campaign with three versions, cached papers, one simulated wet-lab round per
+  version, shrinking drift and a visible next-version proposal, built through the same code paths a
+  scientist drives (`POST /api/projects/{id}/research/seed-campaign`, or `python -m app.seed`).
+* FR15.2 The path *open app -> pick campaign -> watch the daemon react to a label -> see paper and
+  metric updates -> register simulated wet-lab results -> see the next proposal and the v1 -> latest
+  insight* works with no dead controls.
+* FR15.3 API tests plus browser end-to-end tests cover that path.
