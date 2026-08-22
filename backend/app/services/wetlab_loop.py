@@ -134,7 +134,9 @@ def predict_metrics(
     tm = float(pm.get("predicted_tm", {}).get("value", 55.0) or 55.0)
     ddg = float(pm.get("ddg_proxy", {}).get("value", 0.0) or 0.0)
     dtm = round(physics_skill.ddg_to_dtm(ddg, len(sequence)), 2)
-    host_cfg = HOSTS.get(host, HOSTS["E. coli BL21(DE3)"])
+    if host not in HOSTS:
+        host = "E. coli BL21(DE3)"  # never predict against a preset the caller did not ask for
+    host_cfg = HOSTS[host]
     length_penalty = max(0.35, min(1.0, 220.0 / max(len(sequence), 60)))
     p_expression = max(
         0.05,

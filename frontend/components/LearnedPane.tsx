@@ -76,7 +76,14 @@ export default function LearnedPane({
         </button>
       </div>
 
-      {proposal && (
+      {proposal && !proposal.proposed && (
+        <p className="muted" style={{ marginTop: 10 }} data-testid="proposal-blocked">
+          no next version proposed for {proposal.target_metric}:{" "}
+          {proposal.reason ?? "no candidate survived the filters"}
+        </p>
+      )}
+
+      {proposal?.proposed && (
         <div style={{ marginTop: 10 }}>
           <h3 className="subhead">
             {proposal.proposed.label} · target {proposal.target_metric}
@@ -112,12 +119,12 @@ export default function LearnedPane({
               ))}
             </tbody>
           </table>
-          {proposal.excluded_by_history.length > 0 && (
+          {(proposal.excluded_by_history ?? []).length > 0 && (
             <p className="muted">
-              excluded by history: {proposal.excluded_by_history.join(", ")}
+              excluded by history: {proposal.excluded_by_history?.join(", ")}
             </p>
           )}
-          <p className="muted">skills: {proposal.skills_used.join(", ")}</p>
+          <p className="muted">skills: {(proposal.skills_used ?? []).join(", ")}</p>
         </div>
       )}
     </div>

@@ -4,7 +4,14 @@ import { useState } from "react";
 import type { Commit, RiskReport, WetlabPlan, WetlabResult } from "@/lib/api";
 import { fmt } from "@/lib/research";
 
-const HOSTS = ["E. coli BL21(DE3)", "E. coli SHuffle", "HEK293", "Pichia pastoris"];
+// Must match the backend host presets in app/services/wetlab_loop.py: an unknown host
+// silently falls back to BL21 predictions.
+const HOSTS = [
+  "E. coli BL21(DE3)",
+  "E. coli SHuffle T7",
+  "E. coli periplasm (pelB)",
+  "HEK293-F transient",
+];
 
 export default function WetlabLoop({
   commit,
