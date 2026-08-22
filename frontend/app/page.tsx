@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AgentSwarm from "@/components/AgentSwarm";
 import ProviderBadge from "@/components/ProviderBadge";
+import ResearchWorkspace from "@/components/ResearchWorkspace";
 import ShortlistPanel from "@/components/ShortlistPanel";
 import VersionDag from "@/components/VersionDag";
 import {
@@ -315,6 +316,8 @@ export default function Workspace() {
           <h2>4 · Wet-lab shortlist</h2>
           <ShortlistPanel shortlist={shortlist} cycleId={cycle?.id ?? null} />
         </section>
+
+        <ResearchWorkspace projectId={project?.id ?? null} />
       </main>
     </>
   );

@@ -212,6 +212,23 @@ def daemon_tick(
             "daemon": daemon_svc.daemon_status(db, rp)}
 
 
+@router.post("/projects/{project_id}/research/seed-campaign", tags=["research"])
+def seed_campaign(
+    project_id: str, db: Session = Depends(get_db), user: User = scientist
+) -> dict:
+    """Build the seeded demo history (3 versions, papers, simulated assays, shrinking drift).
+
+    Idempotent and synchronous: it runs the same research passes the daemon runs on live events, so
+    it takes tens of seconds. A campaign that already has wet-lab results is left untouched.
+    """
+    from app.services.demo_campaign import seed_campaign as build
+
+    project, rp = _campaign(db, project_id)
+    summary = build(db, project)
+    db.commit()
+    return {**summary, "daemon": daemon_svc.daemon_status(db, rp)}
+
+
 @router.get("/projects/{project_id}/research/events", tags=["research"])
 def campaign_events(
     project_id: str,

@@ -97,3 +97,22 @@ def seed_all(db: Session) -> Project:
     users = seed_users(db)
     scientist = next((u for u in users if u.role == "scientist"), None)
     return seed_demo_project(db, owner_id=scientist.id if scientist else None)
+
+
+def seed_demo_campaign(db: Session) -> dict:
+    """Full demo history (3 versions, papers, simulated assays, drift). Slow; run it explicitly."""
+    from app.services.demo_campaign import seed_campaign
+
+    project = seed_all(db)
+    summary = seed_campaign(db, project)
+    db.commit()
+    return summary
+
+
+if __name__ == "__main__":  # python -m app.seed  -> users, demo project and full campaign
+    logging.basicConfig(level=logging.INFO)
+    from app.db import init_db, session_scope
+
+    init_db()
+    with session_scope() as session:
+        logger.info("seeded demo campaign: %s", seed_demo_campaign(session))

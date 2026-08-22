@@ -448,17 +448,30 @@ def simulate_results(
     *,
     seed: int | None = None,
     operator: str = "simulator",
+    systematic_bias: dict[str, float] | None = None,
 ) -> WetlabResult:
     """Sample a measurement from the predicted distribution plus published assay noise.
 
     The error model is recorded on the row: total sd = sqrt(prediction sd^2 + assay sd^2), sampled
     from a normal (log-normal for KD and yield, Bernoulli for expression). This is a *simulation*,
     labelled as such everywhere it is displayed.
+
+    ``systematic_bias`` adds a fixed per-metric offset on top of the draw, i.e. a virtual lab whose
+    measurements sit consistently below the in-silico prediction. It is recorded verbatim in the
+    error model so the offset is never mistaken for a real effect; the seeded demo campaign uses it
+    to show that recalibration actually removes a systematic in-silico bias.
     """
     rng = random.Random(seed if seed is not None else 20240917 + len(plan.commit_id))
+    bias = dict(systematic_bias or {})
     raw_rows: list[dict] = []
     error_model: dict = {"description": "measurement = prediction + N(0, sqrt(pred_sd^2 + assay_sd^2))",
                          "per_metric": {}, "seed": seed, "citations": list(wm.CITATIONS)}
+    if bias:
+        error_model["systematic_bias"] = {
+            "offsets": bias,
+            "note": "fixed offset injected by the simulator to represent in-silico optimism; "
+                    "not a measurement and not a real-world effect",
+        }
     metrics_to_sample: list[str] = []
     for assay in plan.assays:
         metrics_to_sample.extend(assay["measures"])
@@ -484,6 +497,11 @@ def simulate_results(
             drawn = round(rng.gauss(float(value), total_sd), 3)
             error_model["per_metric"][metric] = {"model": "normal", "sd": round(total_sd, 4),
                                                 "prediction_sd": pred_sd, "assay_sd": assay_sd}
+        offset = float(bias.get(metric, 0.0))
+        if offset and not isinstance(drawn, bool):
+            floor = 1e-6 if metric in {"kd", "expression_yield"} else -1e9
+            drawn = round(max(float(drawn) + offset, floor), 3)
+            error_model["per_metric"][metric]["systematic_offset"] = offset
         raw_rows.append({"metric": metric, "value": drawn, "unit": pred.get("unit")})
     return ingest_results(
         db,
