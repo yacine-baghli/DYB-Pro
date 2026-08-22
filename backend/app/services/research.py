@@ -230,6 +230,7 @@ def cached_corpus(db: Session, rp: ResearchProject, limit: int = 60) -> list[dic
             "doi": p.doi,
             "year": p.year,
             "venue": p.venue,
+            "authors": p.authors,  # without these a replayed record cites "Anon et al."
             "url": p.url,
             "citation_count": p.citation_count,
             "source": f"cache:{p.source}",

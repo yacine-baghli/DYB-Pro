@@ -252,7 +252,7 @@ def risk_report(prediction: dict, commit: ProteinCommit) -> dict:
          "mitigation": "add solubility tag, raise ionic strength, keep pH >= 1 unit from pI"},
         {"risk": "purification", "level": level("purification_recovery"),
          "detail": f"pI {pi:.2f}; predicted recovery {preds['purification_recovery']['value']}%",
-         "mitigation": chem.get("buffer_recommendation", {}).get("recommendation", "")},
+         "mitigation": chem.get("buffer_recommendation", {}).get("rationale", "")},
         {"risk": "stability", "level": level("melting_temperature"),
          "detail": f"predicted Tm {preds['melting_temperature']['value']} +/- "
                    f"{preds['melting_temperature']['sd']} C",

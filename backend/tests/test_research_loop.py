@@ -146,6 +146,32 @@ def test_prediction_carries_uncertainty_and_skill_provenance(db, campaign, root_
     assert "melting_temperature" in pred["predictions"]
 
 
+def test_offline_pass_caches_bundled_papers_with_attributed_citations(db, campaign, root_commit):
+    lit = research_svc.run_literature_pass(
+        db, campaign, root_commit, ["protein melting temperature core packing"], allow_network=False
+    )
+    research_svc.cache_papers(db, campaign, lit, query="offline")
+    db.commit()
+    cached = research_svc.papers(db, campaign)
+    assert cached
+    assert {p.source for p in cached} == {"bundled-corpus"}  # honest: never a live source
+    assert all(p.authors and "Anon" not in p.citation for p in cached)
+    # a replay from the cache keeps the authors, so the citation stays attributed
+    replay = research_svc.cached_corpus(db, campaign)
+    assert all(record["authors"] for record in replay)
+
+
+def test_every_risk_row_is_rendered_complete(db, campaign, root_commit):
+    """A blank cell in the UI is a contract break: every row needs a level, detail and mitigation."""
+    prediction = wetlab_loop.predict_metrics(db, campaign, root_commit)
+    report = wetlab_loop.risk_report(prediction, root_commit)
+    assert report["risks"]
+    for row in report["risks"]:
+        assert row["level"], row
+        assert row["detail"], row
+        assert row["mitigation"], row
+
+
 def test_plan_is_ranked_by_information_per_dollar_and_has_thresholds(db, campaign, project, root_commit):
     plan = wetlab_loop.build_plan(db, campaign, project, root_commit)
     db.commit()
