@@ -1,5 +1,6 @@
 "use client";
 
+import { Tip } from "@/components/Charts";
 import type { DaemonStatus } from "@/lib/api";
 
 const LIVE = ["idle", "working", "researching"];
@@ -25,20 +26,36 @@ export default function DaemonPane({
           daemon: {daemon.status}
         </span>
         <span className={`badge ${provider === "devin" ? "devin" : "sim"}`}>{provider}</span>
-        <span className="badge">queue {daemon.queue_depth}</span>
-        <span className="badge">events {daemon.event_sequence}</span>
-        <span className="badge">knowledge v{daemon.knowledge_version}</span>
+        <span className="badge" data-tip="daemon events waiting to be processed">
+          queue {daemon.queue_depth}
+        </span>
+        <span className="badge" data-tip="monotonic sequence number of the last written research event">
+          events {daemon.event_sequence}
+        </span>
+        <span className="badge" data-tip="version of the merged campaign knowledge base">
+          knowledge v{daemon.knowledge_version}
+        </span>
+        <span className="badge" data-tip={`polls every ${daemon.tick_seconds}s, debounced ${daemon.debounce_seconds}s`}>
+          tick {daemon.tick_seconds}s
+        </span>
+        {daemon.heartbeat_at && (
+          <span className="badge" data-tip="last time the daemon reported in">
+            {new Date(daemon.heartbeat_at).toLocaleTimeString()}
+          </span>
+        )}
+        <Tip
+          text={
+            daemon.detail ||
+            "Always-on daemon: watches diffs, labels, new versions and incoming wet-lab results, then queues research passes."
+          }
+          label="research daemon"
+        />
         {daemon.devin_session_url && (
           <a className="badge devin" href={daemon.devin_session_url} target="_blank" rel="noreferrer">
             supervisor session
           </a>
         )}
       </div>
-      <p className="hint" style={{ marginBottom: 8 }}>
-        {daemon.detail || "watching diffs, labels, new versions and incoming wet-lab results"} · tick{" "}
-        {daemon.tick_seconds}s · debounce {daemon.debounce_seconds}s
-        {daemon.heartbeat_at ? ` · heartbeat ${new Date(daemon.heartbeat_at).toLocaleTimeString()}` : ""}
-      </p>
       {degraded && (
         <p className="err">
           Devin is unreachable — events stay queued and are labelled honestly; nothing is faked.

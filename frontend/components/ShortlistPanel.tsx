@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MetricBar, ScoreBar, Tip } from "@/components/Charts";
 import { api, type Shortlist } from "@/lib/api";
 
 function money(v: number) {
@@ -32,16 +33,34 @@ export default function ShortlistPanel({
       <p style={{ marginTop: 0 }}>
         <b>{narrative.headline}</b>
       </p>
-      <div className="row" style={{ marginBottom: 10 }}>
-        <span className="badge">
-          {econ.shortlist_size} of {econ.candidate_pool} candidates ordered
-        </span>
-        <span className="badge devin">
-          {money(econ.savings_usd)} avoided ({econ.savings_pct}%)
-        </span>
-        <span className="badge">shortlist {money(econ.shortlist_cost_usd)}</span>
-        <span className="badge">test-everything {money(econ.test_everything_cost_usd)}</span>
-        <span className="badge">~{econ.expected_hits} expected hits</span>
+      <div className="chart" style={{ marginBottom: 12, maxWidth: 560 }} data-testid="economics-chart">
+        <MetricBar
+          name="shortlist spend"
+          value={econ.shortlist_cost_usd}
+          max={Math.max(econ.test_everything_cost_usd, econ.shortlist_cost_usd, 1)}
+          display={money(econ.shortlist_cost_usd)}
+          tip={`Ordering ${econ.shortlist_size} of ${econ.candidate_pool} candidates costs ${money(
+            econ.shortlist_cost_usd,
+          )} — ${money(econ.savings_usd)} (${econ.savings_pct}%) less than testing everything.`}
+        />
+        <MetricBar
+          name="test everything"
+          value={econ.test_everything_cost_usd}
+          max={Math.max(econ.test_everything_cost_usd, econ.shortlist_cost_usd, 1)}
+          display={money(econ.test_everything_cost_usd)}
+          tip="What it would cost to build and assay the whole candidate pool."
+        />
+        <div className="legend">
+          <span data-tip="candidates ordered out of the scored pool" tabIndex={0}>
+            {econ.shortlist_size}/{econ.candidate_pool} ordered
+          </span>
+          <span data-tip="spend avoided versus testing every candidate" tabIndex={0}>
+            {money(econ.savings_usd)} avoided ({econ.savings_pct}%)
+          </span>
+          <span data-tip="expected number of designs that clear their gates" tabIndex={0}>
+            ~{econ.expected_hits} expected hits
+          </span>
+        </div>
       </div>
       {cycleId && (
         <div className="row" style={{ marginBottom: 12 }}>
@@ -61,7 +80,10 @@ export default function ShortlistPanel({
             <th>Design</th>
             <th>Score ± unc.</th>
             <th>Build</th>
-            <th>Why this</th>
+            <th>
+              Why
+              <Tip text="Hover a row's why marker for the ranking rationale and what kept the next candidate off the list." />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -104,19 +126,21 @@ export default function ShortlistPanel({
                   </div>
                 )}
               </td>
-              <td className="mono">
-                {item.composite_score.toFixed(3)}
-                <div className="muted">conf {item.confidence.toFixed(2)}</div>
+              <td>
+                <ScoreBar
+                  value={item.composite_score}
+                  tip={`composite ${item.composite_score.toFixed(3)} at confidence ${item.confidence.toFixed(
+                    2,
+                  )}${item.pareto_optimal ? " · pareto-optimal on cost vs score" : ""}`}
+                />
                 {item.pareto_optimal && <span className="pill ok">pareto</span>}
               </td>
               <td className="mono">{money(item.cost.total_usd)}</td>
               <td>
-                {item.why}
-                {item.why_not_next && (
-                  <div className="muted" style={{ marginTop: 4 }}>
-                    not next: {item.why_not_next}
-                  </div>
-                )}
+                <Tip
+                  text={`${item.why}${item.why_not_next ? ` — not next: ${item.why_not_next}` : ""}`}
+                  label={`why ${item.label}`}
+                />
               </td>
             </tr>
           ))}
@@ -134,9 +158,25 @@ export default function ShortlistPanel({
                   <b>{r.label}</b>
                   <div className="muted">{r.composite_score.toFixed(3)}</div>
                 </td>
-                <td className="muted">
-                  {r.excluded_reason ||
-                    (r.failed_filters.length ? `failed ${r.failed_filters.join(", ")}` : r.why)}
+                <td>
+                  {r.failed_filters.length > 0 ? (
+                    <span className="row">
+                      {r.failed_filters.map((f) => (
+                        <span
+                          key={f}
+                          className="pill no"
+                          data-tip={r.excluded_reason || r.why}
+                          tabIndex={0}
+                        >
+                          {f}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="pill" data-tip={r.excluded_reason || r.why} tabIndex={0}>
+                      deprioritized
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}
@@ -144,12 +184,17 @@ export default function ShortlistPanel({
       </table>
       {pack.risks.length > 0 && (
         <>
-          <h2 style={{ marginTop: 16 }}>Risks</h2>
-          {pack.risks.map((r) => (
-            <p key={r.label} className="muted" style={{ margin: "2px 0" }}>
-              <b>{r.label}</b>: {r.notes.join("; ")}
-            </p>
-          ))}
+          <h2 style={{ marginTop: 16 }}>
+            Risks
+            <Tip text="Liabilities flagged per design — hover a design for the specific notes." />
+          </h2>
+          <div className="row">
+            {pack.risks.map((r) => (
+              <span key={r.label} className="pill no" data-tip={r.notes.join("; ")} tabIndex={0}>
+                {r.label} · {r.notes.length}
+              </span>
+            ))}
+          </div>
         </>
       )}
     </div>

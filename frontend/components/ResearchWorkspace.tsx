@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Tip } from "@/components/Charts";
 import DaemonPane from "@/components/DaemonPane";
 import LabelStudio from "@/components/LabelStudio";
 import LearnedPane from "@/components/LearnedPane";
@@ -127,7 +128,10 @@ export default function ResearchWorkspace({ projectId }: { projectId: string | n
       )}
 
       <section className="panel wide">
-        <h2>5 · Research Daemon (always on)</h2>
+        <h2>
+          5 · Research Daemon (always on)
+          <Tip text="Watches diffs, labels, new versions and incoming results; coalesces them into queued research passes." />
+        </h2>
         <div className="row" style={{ marginBottom: 10 }}>
           <select value={commitId} onChange={(e) => setCommitId(e.target.value)} style={{ maxWidth: 380 }}>
             <option value="">— select version —</option>
@@ -154,9 +158,19 @@ export default function ResearchWorkspace({ projectId }: { projectId: string | n
             {busy === "seed" ? "seeding campaign…" : "seed demo campaign"}
           </button>
           {overview && (
-            <span className="muted" data-testid="campaign-summary">
-              campaign “{overview.campaign.name}” · {overview.digest.version_count} versions ·{" "}
-              {overview.digest.paper_count} papers · {overview.digest.result_count} result records
+            <span className="row" data-testid="campaign-summary">
+              <span className="badge" data-tip={`campaign “${overview.campaign.name}”`}>
+                {overview.campaign.name}
+              </span>
+              <span className="badge" data-tip="immutable design versions in this campaign">
+                {overview.digest.version_count} versions
+              </span>
+              <span className="badge" data-tip="papers cached by the daemon">
+                {overview.digest.paper_count} papers
+              </span>
+              <span className="badge" data-tip="wet-lab or simulator result records ingested">
+                {overview.digest.result_count} results
+              </span>
             </span>
           )}
         </div>
@@ -180,7 +194,10 @@ export default function ResearchWorkspace({ projectId }: { projectId: string | n
       </section>
 
       <section className="panel">
-        <h2>6 · Label residues</h2>
+        <h2>
+          6 · Label residues
+          <Tip text="Residue-level annotations (active sites, liabilities, epitopes) that constrain what the next design is allowed to touch." />
+        </h2>
         <LabelStudio
           commit={commit}
           labels={labels}
@@ -197,12 +214,18 @@ export default function ResearchWorkspace({ projectId }: { projectId: string | n
       </section>
 
       <section className="panel">
-        <h2>7 · Research cache</h2>
+        <h2>
+          7 · Research cache
+          <Tip text="Immutable record of every research pass and cached paper, with provider and skill provenance." />
+        </h2>
         <ResearchFeed events={overview?.events || []} papers={papers} />
       </section>
 
       <section className="panel">
-        <h2>8 · Wet-lab loop</h2>
+        <h2>
+          8 · Wet-lab loop
+          <Tip text="Predict, order the cheapest informative assay pack, record measured results, and let the residuals recalibrate the next proposal." />
+        </h2>
         <WetlabLoop
           commit={commit}
           risk={risk}
@@ -241,7 +264,10 @@ export default function ResearchWorkspace({ projectId }: { projectId: string | n
       </section>
 
       <section className="panel">
-        <h2>9 · What we learned v1 → latest</h2>
+        <h2>
+          9 · What we learned v1 → latest
+          <Tip text="Merged campaign knowledge: prediction drift per metric and the next version the daemon would build." />
+        </h2>
         <LearnedPane
           learned={overview?.learned || null}
           proposal={proposal}

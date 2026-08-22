@@ -5,6 +5,7 @@ import Link from "next/link";
 import AgentSwarm from "@/components/AgentSwarm";
 import AskPane from "@/components/AskPane";
 import CommandPalette, { type Command } from "@/components/CommandPalette";
+import { Tip } from "@/components/Charts";
 import DatabaseSearch from "@/components/DatabaseSearch";
 import FoldStrip from "@/components/FoldStrip";
 import ProteinViewer from "@/components/ProteinViewer";
@@ -247,8 +248,11 @@ export default function Workspace() {
     { id: "upload", label: "upload sequence / structure", disabled: !project, run: () => fileRef.current?.click() },
     { id: "tab-structure", label: "view protein viewer", run: () => setTab("structure") },
     { id: "tab-lineage", label: "view version DAG", run: () => setTab("lineage") },
+    { id: "tab-research", label: "view research daemon", run: () => setTab("research") },
     { id: "tab-shortlist", label: "view wet-lab shortlist", run: () => setTab("shortlist") },
     { id: "tab-log", label: "view observation log", run: () => setTab("log") },
+    { id: "tab-3d", label: "view 3d structure", run: () => setTab("3d-structure") },
+    { id: "tab-databases", label: "view databases", run: () => setTab("databases") },
     { id: "clear-compare", label: "exit version compare", disabled: !compareId, run: () => setCompareId(null) },
     {
       id: "refresh",
@@ -374,10 +378,10 @@ export default function Workspace() {
             {tab === "3d-structure" && (
               <div className="center-body">
                 <section className="panel">
-                  <h2>3D structure</h2>
-                  <p className="hint">
-                    Inspect the selected commit structure when an experimental PDB is available.
-                  </p>
+                  <h2>
+                    3D structure
+                    <Tip text="Renders the selected commit's structure when an experimental PDB is available for it." />
+                  </h2>
                   <StructureViewer commitId={selected?.id ?? project?.head_commit_id ?? null} />
                 </section>
               </div>
@@ -386,10 +390,10 @@ export default function Workspace() {
             {tab === "databases" && (
               <div className="center-body">
                 <section className="panel">
-                  <h2>Public database search</h2>
-                  <p className="hint">
-                    Search public records with the upstream source and provenance shown explicitly.
-                  </p>
+                  <h2>
+                    Public database search
+                    <Tip text="Searches public records (RCSB, PubChem, ChEMBL) and shows the upstream source and provenance for every hit." />
+                  </h2>
                   <DatabaseSearch />
                 </section>
               </div>
@@ -398,11 +402,10 @@ export default function Workspace() {
             {tab === "lineage" && (
               <div className="center-body">
                 <section className="panel">
-                  <h2>Protein version DAG</h2>
-                  <p className="hint">
-                    Every design is an immutable commit: sequence, structure, scores, parent, agent, prompt
-                    and citations.
-                  </p>
+                  <h2>
+                    Protein version DAG
+                    <Tip text="Every design is an immutable commit: sequence, structure, scores, parent, agent, prompt and citations." />
+                  </h2>
                   <VersionDag graph={graph} />
                 </section>
               </div>
@@ -417,7 +420,10 @@ export default function Workspace() {
             {tab === "shortlist" && (
               <div className="center-body">
                 <section className="panel">
-                  <h2>Wet-lab shortlist</h2>
+                  <h2>
+                    Wet-lab shortlist
+                    <Tip text="The designs worth ordering this round, ranked by composite score with uncertainty, build cost and the reason each one beat the next." />
+                  </h2>
                   <ShortlistPanel shortlist={shortlist} cycleId={cycle?.id ?? null} />
                 </section>
               </div>
@@ -426,8 +432,10 @@ export default function Workspace() {
             {tab === "log" && (
               <div className="center-body">
                 <section className="panel">
-                  <h2>Observation log</h2>
-                  <p className="hint">Append-only memory the next cycle reads before proposing designs.</p>
+                  <h2>
+                    Observation log
+                    <Tip text="Append-only memory the next cycle reads before proposing designs." />
+                  </h2>
                   <div className="timeline">
                     {timeline.map((o) => (
                       <div className="event" key={o.id}>

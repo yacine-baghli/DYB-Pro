@@ -1,5 +1,6 @@
 "use client";
 
+import { Tip } from "@/components/Charts";
 import type { GraphNode } from "@/lib/api";
 
 function glyphPath(node: GraphNode): string {
@@ -29,8 +30,12 @@ export default function FoldStrip({
     <section className="fold-strip" data-testid="fold-strip">
       <div className="pane-header" style={{ position: "static" }}>
         <span className="label">folded versions</span>
-        <span className="meta">
-          {nodes.length} commits · click to load · drag one onto another to compare
+        <span className="row">
+          <span className="meta">{nodes.length} commits</span>
+          <Tip
+            text="Click a version to load it into the viewer; drag one thumbnail onto another to compare the two."
+            label="folded versions"
+          />
         </span>
       </div>
       <div className="thumbs">
@@ -63,8 +68,8 @@ export default function FoldStrip({
               <path
                 d={glyphPath(n)}
                 fill="none"
-                stroke={n.passed_filters ? "var(--ok)" : "var(--warn)"}
-                strokeWidth={1.4}
+                stroke={n.passed_filters ? "var(--accent)" : "var(--warn)"}
+                strokeWidth={1.6}
               />
             </svg>
             <span className="id">{n.label || n.short_id}</span>
@@ -72,7 +77,9 @@ export default function FoldStrip({
               {n.scores?.composite_score !== undefined ? n.scores.composite_score.toFixed(3) : "—"}
               {n.is_head ? " · head" : ""}
             </span>
-            <span className="metric">{n.branch}</span>
+            <span className="metric" data-tip={`branch ${n.branch}${n.passed_filters ? "" : " · filtered out"}`}>
+              {n.branch}
+            </span>
           </button>
         ))}
       </div>

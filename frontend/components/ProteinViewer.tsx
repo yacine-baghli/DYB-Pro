@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ScoreBar, Tip } from "@/components/Charts";
 import type { GraphNode } from "@/lib/api";
 
 /** Deterministic pseudo-random generator so a commit always renders the same trace. */
@@ -69,7 +70,7 @@ function Trace({
         const p = pts[(residueIndex(m) ?? i * 3) % pts.length];
         return (
           <g key={`${m}-${i}`}>
-            <circle cx={p.x} cy={p.y} r={3.5} fill="var(--accent)" />
+            <circle cx={p.x} cy={p.y} r={3.5} fill="var(--ink)" stroke="#ffffff" strokeWidth={1} />
             {showLabels && (
               <text className="res-label" x={p.x + 8} y={p.y - 6}>
                 {m}
@@ -140,7 +141,7 @@ export default function ProteinViewer({
               {compareNode && (
                 <Trace node={compareNode} color="var(--accent-2)" showLabels={showLabels} width={W} height={H} />
               )}
-              <Trace node={node} color="var(--ok)" showLabels={showLabels} width={W} height={H} />
+              <Trace node={node} color="var(--accent)" showLabels={showLabels} width={W} height={H} />
             </g>
           </svg>
         ) : (
@@ -174,14 +175,23 @@ export default function ProteinViewer({
           <button className="tab" type="button" onClick={() => setZoom(1)}>
             reset
           </button>
-          <span style={{ color: "var(--faint)" }}>schematic backbone · commits carry no 3D coordinates</span>
+          <span className="label">schematic</span>
+          <Tip
+            text="Deterministic backbone schematic: commits store sequence, mutations and scores but no 3D coordinates, so this is a layout, not a solved structure. Use the 3d structure tab for experimental PDBs."
+            label="viewer"
+          />
         </div>
-        <span>
-          {node?.scores?.composite_score !== undefined
-            ? `composite ${node.scores.composite_score.toFixed(3)}`
-            : "no score"}
-          {node?.agent_role ? ` · ${node.agent_role}` : ""}
-          {node?.cycle_round ? ` · r${node.cycle_round}` : ""}
+        <span className="row">
+          {node?.scores?.composite_score !== undefined ? (
+            <ScoreBar
+              value={node.scores.composite_score}
+              tip={`composite ${node.scores.composite_score.toFixed(3)} for this commit`}
+            />
+          ) : (
+            <span>no score</span>
+          )}
+          {node?.agent_role ? <span className="badge">{node.agent_role}</span> : null}
+          {node?.cycle_round ? <span className="badge">r{node.cycle_round}</span> : null}
         </span>
       </div>
     </div>

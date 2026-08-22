@@ -100,7 +100,10 @@ describe("center zone — protein viewer and fold strip", () => {
     expect(screen.getByText(/vs GB1-v8/)).toBeInTheDocument();
     expect(screen.getByText("T2I")).toBeInTheDocument();
     expect(screen.getByTestId("sequence-track").textContent).toBe("MTYKLILNG");
-    expect(screen.getByText(/composite 0.842/)).toBeInTheDocument();
+    expect(screen.getByTestId("score-bar")).toHaveAttribute(
+      "data-tip",
+      expect.stringContaining("composite 0.842"),
+    );
     ["zoom in", "zoom out", "reset", "labels", "exit compare"].forEach((c) =>
       expect(screen.getByRole("button", { name: c })).toBeInTheDocument(),
     );
@@ -124,13 +127,28 @@ describe("center zone — protein viewer and fold strip", () => {
       />,
     );
     expect(screen.getByTestId("fold-strip")).toBeInTheDocument();
-    expect(screen.getByText(/2 commits · click to load/)).toBeInTheDocument();
+    expect(screen.getByText("2 commits")).toBeInTheDocument();
+    expect(screen.getByLabelText(/folded versions: Click a version/)).toBeInTheDocument();
     const head = screen.getByRole("button", { name: "version GB1-v12" });
     expect(head).toHaveAttribute("aria-current", "true");
     head.click();
     expect(onSelect).toHaveBeenCalledWith(nodes[0]);
     expect(screen.getByText("0.842 · head")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "version GB1-v8" }).className).toContain("compare");
+  });
+
+  it("explains dense surfaces on hover instead of printing prose", () => {
+    render(
+      <ProteinViewer
+        node={nodes[0]}
+        compareNode={null}
+        sequence="MTYKLILNG"
+        onClearCompare={vi.fn()}
+      />,
+    );
+    const tip = screen.getByLabelText(/viewer: Deterministic backbone schematic/);
+    expect(tip).toBeInTheDocument();
+    expect(tip).toHaveAttribute("data-tip", expect.stringContaining("no 3D coordinates"));
   });
 
   it("parses residue positions from mutation labels", () => {

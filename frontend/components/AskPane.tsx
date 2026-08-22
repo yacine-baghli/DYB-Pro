@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 import { agentState } from "@/components/AgentSwarm";
+import { Tip } from "@/components/Charts";
 import type { AgentRun, Cycle, Project } from "@/lib/api";
 
 const UNAVAILABLE = "not exposed by the DYB Pro API — cancel is the only live run control";
@@ -46,7 +47,13 @@ export default function AskPane({
   return (
     <div data-testid="ask-pane">
       <div className="pane-header">
-        <span className="label">ask</span>
+        <span className="row">
+          <span className="label">ask</span>
+          <Tip
+            text="Write the research brief, then run a design cycle. ⌘/Ctrl+↵ runs it, ⌘/Ctrl+K opens every command."
+            label="ask"
+          />
+        </span>
         <span className="meta">⌘K commands</span>
       </div>
 
@@ -101,8 +108,12 @@ export default function AskPane({
           disabled={!project || busy === "upload"}
         />
         {project && (
-          <span className="mono" style={{ color: "var(--faint)", fontSize: 10.5 }}>
-            {project.commit_count} commits · {project.cycle_count} cycles · {project.branches.join(", ")}
+          <span
+            className="mono"
+            style={{ color: "var(--faint)", fontSize: 10.5 }}
+            data-tip={`branches: ${project.branches.join(", ") || "main"}`}
+          >
+            {project.commit_count} commits · {project.cycle_count} cycles
           </span>
         )}
       </div>
@@ -114,7 +125,15 @@ export default function AskPane({
             cancel run
           </button>
           {["pause", "resume", "redirect", "spawn"].map((c) => (
-            <button className="ghost" type="button" key={c} disabled aria-disabled title={UNAVAILABLE}>
+            <button
+              className="ghost"
+              type="button"
+              key={c}
+              disabled
+              aria-disabled
+              title={UNAVAILABLE}
+              data-tip={UNAVAILABLE}
+            >
               {c}
             </button>
           ))}
@@ -128,7 +147,11 @@ export default function AskPane({
             {cycle ? `round ${cycle.round} · ${cycle.status}` : "no cycle attached"}
           </span>
           {cycle && (
-            <span className="mono" style={{ color: "var(--faint)" }}>
+            <span
+              className="mono"
+              style={{ color: "var(--faint)" }}
+              data-tip="agent compute units spent by this cycle against its limit"
+            >
               {cycle.acus_used}/{cycle.acu_limit} ACU
             </span>
           )}
@@ -136,14 +159,20 @@ export default function AskPane({
       </div>
 
       <div className="section tight">
-        <span className="label">playbook / tasks</span>
+        <span className="row">
+          <span className="label">playbook / tasks</span>
+          <Tip
+            text="The orchestrator's plan for this cycle: one row per planned agent role, with its live run state."
+            label="playbook"
+          />
+        </span>
         {planned.length === 0 && <span className="hint">the orchestrator plan lands here</span>}
         <div className="list">
           {planned.map((p, i) => {
             const run = agents.find((a) => a.role === p.role);
             const state = run ? agentState(run.status) : null;
             return (
-              <div className="list-row" key={`${p.role}-${i}`} title={p.task}>
+              <div className="list-row" key={`${p.role}-${i}`} title={p.task} data-tip={p.task}>
                 <span className="k">
                   <span className="dot" style={{ background: state?.color || "var(--idle)", marginRight: 6 }} />
                   {p.role}
@@ -165,6 +194,7 @@ export default function AskPane({
               type="button"
               key={`brief-${c.id}`}
               title={c.brief}
+              data-tip={c.brief || "empty brief"}
               onClick={() => onBriefChange(c.brief)}
             >
               <span className="k">{c.brief || "(empty brief)"}</span>
