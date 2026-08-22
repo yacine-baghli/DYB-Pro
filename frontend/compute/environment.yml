@@ -1,0 +1,17 @@
+name: moleculepilot-compute
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - biopython
+  - gemmi
+  - mdanalysis
+  - meeko
+  - numpy
+  - openbabel
+  - openmm
+  - pdbfixer
+  - prolif
+  - rdkit
+  - scipy
+  - vina

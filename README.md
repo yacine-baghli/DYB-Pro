@@ -1,4 +1,42 @@
-# Foldsmith — a pre-wetlab protein design OS
+# Foldsmith × MoleculePilot — integrated molecular design OS
+
+The `bati-2` architecture joins both applications instead of placing two unrelated demos beside
+each other:
+
+* **MoleculePilot structural studio** — Mol* experimental-coordinate viewer, reversible molecular
+  scene/coordinate edits, SHA-256 protein history, OpenAI tool actions, RDKit ligand preparation,
+  PDBFixer protein preparation, AutoDock Vina docking, OpenMM MD and public chemical databases.
+* **Foldsmith design engine** — sequence/developability/structure evaluation, orchestrated design
+  cycles, append-only learning observations, a content-addressed protein DAG and ranked wet-lab
+  shortlist exports.
+* **Server-side bridge** — the Next.js app calls the bundled FastAPI service through an authenticated
+  same-origin route. The Foldsmith API key and both model-provider keys stay on the local machine.
+
+The integrated UI lives in `frontend/`; the Foldsmith FastAPI engine and tests remain in `backend/`.
+The **Design OS** workspace is the shared product surface linking design-cycle provenance to the
+professional structural workbench.
+
+## Local integrated run
+
+```bash
+cd backend
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+ALLOW_LOCAL_SIMULATION=true CELERY_TASK_ALWAYS_EAGER=true .venv/bin/uvicorn app.main:app --port 8320
+
+# separate terminal
+cd frontend
+npm install
+npm run compute:setup
+npm run dev
+```
+
+The frontend is at `http://127.0.0.1:3820`; the private remote preview uses a production frontend
+on `3822`. All scientific scores and simulation results remain clearly labelled by method and
+require experimental validation.
+
+---
+
+## Original Foldsmith design engine
 
 Foldsmith is a workspace for protein-design scientists. You type a research goal, drop in
 sequences/structures, and Foldsmith runs an autonomous in-silico design cycle that ends in a
