@@ -330,8 +330,7 @@ export function MoleculeWorkbench() {
     {
       id: 'welcome',
       role: 'assistant',
-      content:
-        'I can explain the selected local structure summary, clarify terminology, and help draft careful research questions. I will not invent docking, affinity, or clinical conclusions.',
+      content: 'Ready.',
     },
   ])
   const [assistantInput, setAssistantInput] = useState('')
@@ -1188,66 +1187,150 @@ export function MoleculeWorkbench() {
     return renderStudio()
   }
 
-  return (
-    <div className={`app-shell ${activeView === 'workspace' ? 'is-studio' : ''}`}>
-      <aside className="nav-rail" aria-label="Primary navigation">
-        <button className="logo-mark" onClick={() => setActiveView('workspace')} title="MoleculePilot home" type="button"><Atom /></button>
-        {viewItems.filter((item) => item.id !== 'catalog').map((item) => {
-          const Icon = item.icon
-          return <button aria-label={item.label} className={`nav-icon ${activeView === item.id ? 'is-active' : ''}`} key={item.id} onClick={() => setActiveView(item.id)} type="button"><Icon /><span className="nav-tooltip">{item.label}</span></button>
-        })}
-        <span className="nav-spacer" />
-        <button aria-label="Tool catalog" className={`nav-icon ${activeView === 'catalog' ? 'is-active' : ''}`} onClick={() => setActiveView('catalog')} type="button"><Grid2X2 /><span className="nav-tooltip">Tool catalog</span></button>
-        <button aria-label="New workspace" className="nav-icon" onClick={resetWorkspace} type="button"><Plus /><span className="nav-tooltip">New workspace</span></button>
-      </aside>
-
-      <main className={`main-shell ${activeView === 'workspace' ? 'is-studio' : ''}`}>
-        <header className="topbar">
-          <div className="product-title"><div><h1>MoleculePilot</h1><p>{activeView === 'workspace' ? 'Structural intelligence studio' : activeView === 'design' ? 'Integrated pre-wetlab design OS' : 'Local molecular workbench'}</p></div><div className="breadcrumb"><span>/</span><strong>{viewItems.find((item) => item.id === activeView)?.label ?? 'Workspace'}</strong></div></div>
-          <div className="topbar-actions">
-            <button className="repo-head-chip" onClick={() => setHistoryOpen(true)} title="Open protein history" type="button"><GitBranch /><span>{proteinRepository.activeBranch}</span><code>{shortVersionId(proteinRepository.checkedOutVersionId)}</code></button>
-            <button className="ghost-button" onClick={resetWorkspace} type="button"><RotateCcw />New session</button>
-            <button aria-label="Open protein version history" className="icon-button" onClick={() => setHistoryOpen(true)} title="Protein version history" type="button"><History /></button>
-            <button aria-label="Save local workspace" className="icon-button" onClick={saveWorkspace} title="Save local workspace" type="button"><Save /></button>
-            <button aria-label="Download report" className="icon-button" onClick={exportReport} title="Download Markdown report" type="button"><Download /></button>
-          </div>
-        </header>
-
-        <nav className={`view-tabs ${activeView === 'workspace' ? 'is-studio' : ''}`} aria-label="Workspace views">
-          {viewItems.map((item) => <button className={`view-tab ${activeView === item.id ? 'is-active' : ''}`} key={item.id} onClick={() => setActiveView(item.id)} type="button">{item.label}</button>)}
-        </nav>
-
-        <div className={`page-content ${activeView === 'workspace' ? 'main-grid studio-grid' : activeView === 'target' || activeView === 'structure' ? 'protein-page' : activeView === 'design' ? 'design-page' : 'main-grid'}`}>
-          <div className="content-column">{renderContent()}</div>
-          {activeView !== 'target' && activeView !== 'structure' && activeView !== 'design' ? <aside className={`panel chat-panel ${activeView === 'workspace' ? 'studio-chat-panel' : ''}`} aria-label="AI Co-Scientist">
-            <div className="chat-head">
-              <div className="chat-head-row"><strong><Sparkles />AI Co-Scientist</strong><span className="tone-pill tone-ai">{aiActionsEnabled ? 'actions enabled' : 'advisory only'}</span></div>
-              <p>{activeView === 'workspace' ? 'Structure-aware agent grounded in the selected experimental record.' : 'Server-side OpenAI integration. Raw SMILES stays local unless you explicitly opt in below.'}</p>
-              <div className="assistant-agent-controls">
-                <label><span>Model <JuniorTooltip label="AI model" text="The model is the OpenAI engine answering this turn. Larger models are usually more capable but may be slower and cost more." /></span><select aria-label="OpenAI model" onChange={(event) => setSelectedModel(event.target.value as AiModelId)} value={selectedModel}>{AI_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label} · {model.detail}</option>)}</select></label>
-                <label><span>Skill <JuniorTooltip label="AI skill" text="A skill is a focused set of instructions and allowed actions. Choose Workflow agent when you want the AI to combine several safe steps." /></span><select aria-label="AI skill" onChange={(event) => setSelectedSkill(event.target.value as AiSkillId)} value={selectedSkill}>{AI_SKILLS.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}</select></label>
-              </div>
-              <label className="agent-action-toggle"><input checked={aiActionsEnabled} onChange={(event) => setAiActionsEnabled(event.target.checked)} type="checkbox" /><span><strong>Allow reversible workspace actions <JuniorTooltip label="Workspace actions" text="When enabled, the AI may edit the scene or materialize a new derived PDB by adding, removing, keeping, or translating supported atoms. Every coordinate edit is hashed and committed; the source PDB is never overwritten." /></strong><small>Scene control, real derived coordinates, navigation, and version commits</small></span></label>
-              <div className="agent-toolbelt" aria-label="Available agent tools"><span>Scene</span><span>Spatial selection <JuniorTooltip label="Distance shells" text="Ask for any ligand-centered range from 2 to 15 Å. The viewer measures atom coordinates, keeps whole protein residues whose nearest heavy atom is in that range, and can save that selection as a new PDB revision." /></span><span>Coordinates <JuniorTooltip label="Coordinate editor" text="Chat can make a real derived PDB: remove waters, ligands, chains, residues, or all protein around the selected ligand; keep a distance shell; translate a ligand by an exact vector; and add water or hydrogen from exact coordinates." /></span><span>Protein prep <JuniorTooltip label="PDBFixer preparation" text="PDBFixer can add missing standard atoms and hydrogens at a chosen pH. It creates a new structure and never overwrites the deposited PDB." /></span><span>Vina docking <JuniorTooltip label="AutoDock Vina" text="Vina searches ligand poses inside a 3D box and reports scoring-function values. The values help compare poses from the same setup; they are not measured binding affinities." /></span><span>OpenMM MD <JuniorTooltip label="Molecular dynamics" text="OpenMM integrates atomic motion with a chosen force field. The local starter workflow minimizes and runs bounded protein-only implicit-solvent dynamics, then MDAnalysis calculates RMSD and compactness." /></span><span>Public DBs <JuniorTooltip label="Database search" text="The agent can query the official RCSB PDB, PubChem, and ChEMBL APIs. Results include their source; these public endpoints do not need a paid key." /></span><span>SHA-256</span><span>Git history</span></div>
-              {activeView === 'workspace' ? <div className="assistant-context-row"><span><Database />{currentProteinSnapshot.pdbId}</span><span><Dna />{currentProteinSnapshot.ligandId ?? 'no ligand'}</span><span><GitBranch />{proteinRepository.activeBranch}</span></div> : null}
-            </div>
-            <div className="chat-log" aria-live="polite">
-              {messages.map((message) => (
-                <div className={`chat-message ${message.role}`} key={message.id}>
-                  <div className="chat-message-meta">{message.role === 'assistant' ? <Sparkles /> : <Brain />}{message.role === 'assistant' ? 'MoleculePilot' : 'You'}{message.model ? <code>{message.model}</code> : null}</div>
-                  <div className="bubble">{message.content}</div>
-                  {message.actions?.length ? <div className="assistant-action-log">{message.actions.map((action, index) => <span key={`${action.type}-${action.value}-${index}`} title={action.reason}><CheckCircle2 />{formatAiAction(action)}</span>)}</div> : null}
-                </div>
-              ))}
-              {activeView === 'workspace' && messages.length === 1 ? <div className="assistant-suggestions"><p>Suggested next steps</p>{quickPrompts.map((prompt) => <button key={prompt} onClick={() => void sendToCopilot(prompt)} type="button"><ArrowUpRight />{prompt}</button>)}</div> : null}
-              {assistantState === 'sending' ? <div className="thinking"><i /><i /><i />Thinking with the configured server-side model…</div> : null}
-            </div>
-            <div className="chat-composer">
-              <label className="context-choice"><input checked={includeSmiles} onChange={(event) => setIncludeSmiles(event.target.checked)} type="checkbox" />Include raw SMILES with this AI request <JuniorTooltip label="Include raw SMILES" text="SMILES is the text form of your compound. Leave this off to keep that exact string in the browser; turn it on only when the model needs to discuss the compound itself." /></label>
-              <div className="chat-compose-row"><textarea className="textarea-input" onChange={(event) => setAssistantInput(event.target.value)} onKeyDown={onAssistantKeyDown} placeholder="Ask about the selected local result…" rows={1} value={assistantInput} /><button aria-label="Send to AI Co-Scientist" className="primary-button send-button" disabled={!assistantInput.trim() || assistantState === 'sending'} onClick={() => void sendToCopilot()} type="button"><Send /></button></div>
-            </div>
-          </aside> : null}
+  const renderLeanStructure = () => (
+    <section className="b3-viewer-stage" aria-label="Structure workspace">
+      <MolstarViewer
+        height="100%"
+        editOperations={currentProteinSnapshot.editOperations}
+        onSceneModeChange={setSceneMode}
+        onViewerSettingsChange={setViewerSettings}
+        pdbId={currentProteinSnapshot.pdbId}
+        sceneMode={currentProteinSnapshot.sceneMode}
+        sourceLabel={currentProteinSnapshot.editOperations?.length ? 'Derived coordinates' : 'Experimental coordinates'}
+        structureUrl={currentProteinSnapshot.structureUrl}
+        title={currentProteinSnapshot.structureTitle}
+        viewerSettings={viewerSettings}
+      />
+      <div className="b3-structure-bar">
+        <strong>{currentProteinSnapshot.pdbId}</strong>
+        <span>{currentProteinSnapshot.atomCount?.toLocaleString() ?? '—'} atoms</span>
+        <span>{currentProteinSnapshot.waterCount ?? '—'} waters</span>
+        <span>{currentProteinSnapshot.ligandId ?? 'no ligand'}</span>
+        <span>{viewerSettings.focusSelection === 'distance_shell' ? `${viewerSettings.distanceMinAngstroms}–${viewerSettings.distanceMaxAngstroms} Å` : currentProteinSnapshot.sceneMode}</span>
+        <div className="b3-scene-switch">
+          {(['complex', 'pocket', 'surface'] as ProteinSceneMode[]).filter((mode) => currentProteinSnapshot.pdbId !== '1CRN' || mode !== 'pocket').map((mode) => <button className={sceneMode === mode ? 'is-active' : ''} key={mode} onClick={() => setSceneMode(mode)} type="button">{mode === 'pocket' ? 'Site' : mode}</button>)}
         </div>
+        <button className="b3-pdb-button" onClick={() => void downloadCurrentCoordinates()} type="button">PDB</button>
+      </div>
+      {lastComputeJob ? <div className="b3-job"><span>{lastComputeJob.tool.replaceAll('_', ' ')}</span><strong>{lastComputeJob.summary}</strong><code>{lastComputeJob.totalRuntimeSeconds.toFixed(1)} s</code></div> : null}
+    </section>
+  )
+
+  const renderLeanCompound = () => (
+    <section className="b3-data-page">
+      <div className="b3-data-head">
+        <input aria-label="SMILES" onChange={(event) => setSmiles(event.target.value)} spellCheck={false} value={smiles} />
+        <button disabled={localRunState === 'running'} onClick={runLocalAnalysis} type="button">Analyze</button>
+      </div>
+      <div className="b3-compound-grid">
+        <div className="b3-sketch"><MoleculeSketch analysis={analysis} /></div>
+        <dl className="b3-metrics">
+          <div><dt>Formula</dt><dd>{analysis.valid ? analysis.formula : '—'}</dd></div>
+          <div><dt>Mass</dt><dd>{analysis.valid ? `${formatDescriptor(analysis.molecularWeight)} g/mol` : '—'}</dd></div>
+          <div><dt>Heavy</dt><dd>{analysis.valid ? analysis.heavyAtoms : '—'}</dd></div>
+          <div><dt>HBD / HBA</dt><dd>{analysis.valid ? `${analysis.hBondDonors} / ${analysis.hBondAcceptors}` : '—'}</dd></div>
+          <div><dt>cLogP</dt><dd>{analysis.valid ? formatDescriptor(analysis.logP) : '—'}</dd></div>
+          <div><dt>Local score</dt><dd>{analysis.valid ? analysis.drugLikeness : '—'}</dd></div>
+        </dl>
+      </div>
+      {!analysis.valid ? <p className="b3-error">{analysis.error}</p> : null}
+    </section>
+  )
+
+  const renderLeanTarget = () => {
+    const visiblePdbId = target?.pdbId === '1CRN' ? '1CRN' : '1IEP'
+    return (
+      <section className="b3-target-page">
+        <div className="b3-target-query">
+          <input aria-label="PDB ID" maxLength={4} onChange={(event) => setPdbId(event.target.value.toUpperCase())} value={pdbId} />
+          <button disabled={targetState === 'loading'} onClick={() => void loadTarget()} type="button">Load</button>
+        </div>
+        <MolstarViewer
+          height="100%"
+          pdbId={visiblePdbId}
+          sourceLabel={target?.method ?? 'X-ray diffraction'}
+          structureUrl={visiblePdbId === '1CRN' ? '/structures/1CRN.pdb' : '/structures/1IEP.pdb'}
+          title={target?.title ?? (visiblePdbId === '1CRN' ? 'Crambin' : 'c-Abl kinase · imatinib')}
+        />
+        <div className="b3-target-meta">
+          <strong>{target?.pdbId ?? visiblePdbId}</strong>
+          <span>{target?.resolutionAngstroms ? `${target.resolutionAngstroms} Å` : visiblePdbId === '1CRN' ? '1.5 Å' : '2.1 Å'}</span>
+          <span>{target?.organism ?? (visiblePdbId === '1CRN' ? 'Crambe hispanica' : 'Mus musculus')}</span>
+          {target?.sourceUrl ? <a href={target.sourceUrl} rel="noreferrer" target="_blank">RCSB</a> : null}
+        </div>
+        {targetError ? <p className="b3-error">{targetError}</p> : null}
+      </section>
+    )
+  }
+
+  const renderLeanCampaign = () => (
+    <section className="b3-table-page">
+      <div className="b3-table-head"><strong>{analysis.valid ? analysis.formula : 'Candidates'}</strong><button onClick={() => setSortDescending((value) => !value)} type="button">{sortDescending ? 'High first' : 'Low first'}</button></div>
+      <div className="b3-candidate-list">
+        {sortedCandidates.map((candidate, index) => (
+          <button key={`${candidate.name}-${candidate.smiles}`} onClick={() => { setSmiles(candidate.smiles); setActiveView('structure') }} title={candidate.note} type="button">
+            <b>{String(index + 1).padStart(2, '0')}</b><span><strong>{candidate.name}</strong><code>{candidate.smiles}</code></span><em>{candidate.designScore}</em><small>{Math.round(candidate.similarity)}%</small>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+
+  const renderLeanCatalog = () => (
+    <section className="b3-tool-grid" aria-label="Available tools">
+      {toolCards.map((tool) => <button key={tool.name} onClick={() => setActiveView(tool.action ?? 'workspace')} title={tool.description} type="button"><strong>{tool.name}</strong><span>{tool.mode}</span></button>)}
+    </section>
+  )
+
+  const renderLeanContent = () => {
+    if (activeView === 'structure') return renderLeanCompound()
+    if (activeView === 'target') return renderLeanTarget()
+    if (activeView === 'campaign') return renderLeanCampaign()
+    if (activeView === 'design') return <FoldsmithDesignOs />
+    if (activeView === 'catalog') return renderLeanCatalog()
+    return renderLeanStructure()
+  }
+
+  return (
+    <div className={`b3-shell ${activeView === 'design' ? 'is-design' : ''}`}>
+      <header className="b3-header">
+        <button className="b3-wordmark" onClick={() => setActiveView('workspace')} title="Structure workspace" type="button">F</button>
+        <nav aria-label="Workspace">
+          {([
+            ['workspace', 'Structure'],
+            ['design', 'Design'],
+            ['structure', 'Compound'],
+            ['target', 'Target'],
+            ['campaign', 'Rank'],
+            ['catalog', 'Tools'],
+          ] as Array<[ViewId, string]>).map(([id, label]) => <button className={activeView === id ? 'is-active' : ''} key={id} onClick={() => setActiveView(id)} type="button">{label}</button>)}
+        </nav>
+        <div className="b3-head-actions">
+          <button onClick={() => setHistoryOpen(true)} title="Protein version history" type="button">{proteinRepository.activeBranch}@{shortVersionId(proteinRepository.checkedOutVersionId)}</button>
+          <button onClick={saveWorkspace} title="Save locally" type="button">Save</button>
+          <button onClick={exportReport} title="Export report" type="button">Export</button>
+          <button onClick={resetWorkspace} title="New workspace" type="button">New</button>
+        </div>
+      </header>
+
+      <main className="b3-main">
+        <div className="b3-content">{renderLeanContent()}</div>
+        {activeView !== 'design' ? <aside className="b3-chat" aria-label="AI workspace agent">
+          <div className="b3-chat-config">
+            <select aria-label="OpenAI model" onChange={(event) => setSelectedModel(event.target.value as AiModelId)} title="OpenAI model" value={selectedModel}>{AI_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}</select>
+            <select aria-label="AI skill" onChange={(event) => setSelectedSkill(event.target.value as AiSkillId)} title="Agent skill" value={selectedSkill}>{AI_SKILLS.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}</select>
+            <label title="Allow the agent to apply reversible scene and coordinate changes"><input checked={aiActionsEnabled} onChange={(event) => setAiActionsEnabled(event.target.checked)} type="checkbox" />Actions</label>
+          </div>
+          <div className="b3-chat-log" aria-live="polite">
+            {messages.map((message) => <div className={`b3-message ${message.role}`} key={message.id}><span>{message.role === 'assistant' ? 'Agent' : 'You'}{message.model ? ` · ${message.model}` : ''}</span><p>{message.content}</p>{message.actions?.length ? <div>{message.actions.map((action, index) => <small key={`${action.type}-${action.value}-${index}`} title={action.reason}>{formatAiAction(action)}</small>)}</div> : null}</div>)}
+            {assistantState === 'sending' ? <div className="b3-thinking"><i /><i /><i /></div> : null}
+          </div>
+          <div className="b3-composer">
+            <label title="Share the exact compound SMILES with the model"><input checked={includeSmiles} onChange={(event) => setIncludeSmiles(event.target.checked)} type="checkbox" />SMILES</label>
+            <textarea aria-label="Ask the agent" onChange={(event) => setAssistantInput(event.target.value)} onKeyDown={onAssistantKeyDown} placeholder="Ask or change anything" rows={1} value={assistantInput} />
+            <button aria-label="Send" disabled={!assistantInput.trim() || assistantState === 'sending'} onClick={() => void sendToCopilot()} type="button">Send</button>
+          </div>
+        </aside> : null}
       </main>
       <ProteinHistoryDrawer
         currentSnapshot={currentProteinSnapshot}
@@ -1262,7 +1345,7 @@ export function MoleculeWorkbench() {
         open={historyOpen}
         repository={proteinRepository}
       />
-      {toast ? <div className={`toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">{toast.tone === 'error' ? <AlertTriangle /> : <CheckCircle2 />}{toast.message}</div> : null}
+      {toast ? <div className={`b3-toast ${toast.tone === 'error' ? 'is-error' : ''}`} role="status">{toast.message}</div> : null}
     </div>
   )
 }

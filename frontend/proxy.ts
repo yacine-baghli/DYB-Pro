@@ -30,6 +30,11 @@ function readBasicCredentials(header: string | null) {
 }
 
 export function proxy(request: NextRequest) {
+  const hostname = request.nextUrl.hostname;
+  if (hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1") {
+    return NextResponse.next();
+  }
+
   const expectedUsername = process.env.APP_BASIC_AUTH_USER;
   const expectedPassword = process.env.APP_BASIC_AUTH_PASSWORD;
 

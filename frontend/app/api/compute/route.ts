@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 const execFileAsync = promisify(execFile)
 const JOBS_ROOT = path.join(process.cwd(), 'compute', 'jobs')
-const PYTHON = path.join(process.cwd(), '.compute', 'env', 'bin', 'python')
+const PYTHON = process.env.MOLECULEPILOT_PYTHON ?? path.join(process.cwd(), '.compute', 'env', 'bin', 'python')
 const ENGINE = path.join(process.cwd(), 'compute', 'engine.py')
 const BUNDLED_STRUCTURES: Record<string, string> = { '1IEP': '1IEP.pdb', '1CRN': '1CRN.pdb' }
 const TOOL_TIMEOUTS: Record<string, number> = { status: 30_000, prepare_protein: 180_000, prepare_ligand: 90_000, dock: 600_000, md: 600_000 }

@@ -111,7 +111,7 @@ async function createScene(structureUrl: string, mode: ViewerMode, pdbId: string
     }
   }
 
-  builder.canvas({ background_color: '#050a11' })
+  builder.canvas({ background_color: '#081e1e' })
   const structure = builder
     .download({ url: structureUrl })
     .parse({ format: 'pdb' })
@@ -356,13 +356,13 @@ export function MolstarViewer({
           layoutShowSequence: false,
           layoutShowLog: false,
           layoutShowLeftPanel: false,
-          viewportShowReset: true,
-          viewportShowScreenshotControls: true,
-          viewportShowControls: true,
+          viewportShowReset: false,
+          viewportShowScreenshotControls: false,
+          viewportShowControls: false,
           viewportShowExpand: false,
-          viewportShowToggleFullscreen: true,
-          viewportShowSettings: true,
-          viewportShowSelectionMode: true,
+          viewportShowToggleFullscreen: false,
+          viewportShowSettings: false,
+          viewportShowSelectionMode: false,
           viewportShowAnimation: false,
           viewportFocusBehavior: 'secondary-zoom',
           disableAntialiasing: false,
@@ -370,7 +370,7 @@ export function MolstarViewer({
           powerPreference: 'high-performance',
           resolutionMode: 'auto',
           transparency: 'wboit',
-          viewportBackgroundColor: '#050a11',
+          viewportBackgroundColor: '#081e1e',
           pdbProvider: 'rcsb',
         })
         if (!active) {

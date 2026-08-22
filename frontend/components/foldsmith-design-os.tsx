@@ -1,6 +1,5 @@
 'use client'
 
-import { Activity, AlertTriangle, ArrowUpRight, Beaker, CheckCircle2, Cpu, Database, Download, GitBranch, Network, Play, RefreshCw, Upload, Workflow } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   foldsmithApi,
@@ -151,53 +150,42 @@ export function FoldsmithDesignOs() {
   const economics = shortlist?.pack.economics
 
   return (
-    <section className="foldsmith-os" aria-label="Integrated protein design operating system">
-      <header className="foldsmith-hero">
-        <div><span><Network />Integrated design engine</span><h2>Foldsmith × MoleculePilot</h2><p>Sequence design cycles, agent orchestration, immutable protein commits and wet-lab prioritization connected to the structural workbench.</p></div>
-        <div className="foldsmith-provider"><i className={provider?.provider === 'devin' ? 'is-live' : ''} /><strong>{provider?.provider ?? 'checking engine'}</strong><small>{provider?.openai_configured ? 'OpenAI analysis enabled' : 'deterministic analysis'}</small></div>
+    <section className="b3-design-os" aria-label="Protein design operating system">
+      <header className="b3-design-command">
+        <select aria-label="Project" value={project?.id ?? ''} onChange={(event) => { const selected = projects.find((item) => item.id === event.target.value); if (selected) void selectProject(selected) }}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <textarea aria-label="Protein design brief" onChange={(event) => setBrief(event.target.value)} placeholder="Design objective" rows={1} value={brief} />
+        <button className="is-primary" disabled={!project || running || busy === 'cycle'} onClick={() => void runCycle()} type="button">{running ? 'Running' : 'Run'}</button>
+        <button disabled={busy === 'seed'} onClick={() => void seedDemo()} type="button">Demo</button>
+        <label className="b3-design-upload">Import<input accept=".fasta,.fa,.faa,.pdb,.ent,.cif,.mmcif,.csv,.tsv" onChange={(event) => void upload(event.target.files?.[0])} ref={uploadRef} type="file" /></label>
+        <span className="b3-engine"><i className={provider?.provider === 'devin' ? 'is-live' : ''} />{provider?.provider ?? 'checking'}</span>
       </header>
 
-      {error ? <div className="foldsmith-alert"><AlertTriangle />{error}<button onClick={() => void load()} type="button"><RefreshCw />Retry</button></div> : null}
+      {error ? <div className="b3-design-error">{error}<button onClick={() => void load()} type="button">Retry</button></div> : null}
 
-      <div className="foldsmith-grid">
-        <article className="foldsmith-card foldsmith-brief">
-          <div className="foldsmith-card-title"><span><Beaker />01</span><div><h3>Research brief</h3><p>Start from FASTA/PDB/CIF evidence and a plain-language protein-design goal.</p></div></div>
-          <label>Project<select value={project?.id ?? ''} onChange={(event) => { const selected = projects.find((item) => item.id === event.target.value); if (selected) void selectProject(selected) }}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_demo ? ' · demo' : ''}</option>)}</select></label>
-          <textarea aria-label="Protein design brief" onChange={(event) => setBrief(event.target.value)} rows={5} value={brief} />
-          <div className="foldsmith-actions">
-            <button className="foldsmith-primary" disabled={!project || running || busy === 'cycle'} onClick={() => void runCycle()} type="button"><Play />{running ? 'Cycle running' : 'Run design cycle'}</button>
-            <button disabled={busy === 'seed'} onClick={() => void seedDemo()} type="button"><Database />Load GB1 demo</button>
-            <label className="foldsmith-upload"><Upload />Upload evidence<input accept=".fasta,.fa,.faa,.pdb,.ent,.cif,.mmcif,.csv,.tsv" onChange={(event) => void upload(event.target.files?.[0])} ref={uploadRef} type="file" /></label>
-          </div>
-          {project ? <div className="foldsmith-project-stats"><span><GitBranch />{project.branches.join(', ')}</span><span>{project.commit_count} commits</span><span>{project.cycle_count} cycles</span></div> : null}
+      <div className="b3-design-grid">
+        <article className="b3-design-agents">
+          <header><strong>Cycle</strong>{cycle ? <><span className={statusTone(cycle.status)}>{cycle.status}</span><code>{cycle.round}</code></> : null}</header>
+          <div>{agents.map((agent) => <div key={agent.id} title={agent.task}><i className={statusTone(agent.status)} /><strong>{agent.role}</strong><span>{agent.status}</span></div>)}</div>
+          {!agents.length ? <p>Idle</p> : null}
         </article>
 
-        <article className="foldsmith-card foldsmith-swarm">
-          <div className="foldsmith-card-title"><span><Cpu />02</span><div><h3>Agent swarm</h3><p>Orchestrator → sequence, structure, docking, literature and ranking roles.</p></div></div>
-          {cycle ? <div className="foldsmith-cycle-line"><span className={statusTone(cycle.status)}>{cycle.status}</span><strong>Round {cycle.round}</strong><small>{cycle.acus_used}/{cycle.acu_limit} ACU</small></div> : <p className="foldsmith-empty">Run a cycle to materialize the agent plan.</p>}
-          {cycle?.plan?.strategy ? <p className="foldsmith-strategy">{cycle.plan.strategy}</p> : null}
-          <div className="foldsmith-agent-list">{agents.map((agent) => <div key={agent.id}><i className={statusTone(agent.status)} /><span><strong>{agent.role}</strong><small>{agent.task}</small></span><em>{agent.status}</em></div>)}</div>
+        <article className="b3-design-graph">
+          <header><strong>Versions</strong><span>{project?.commit_count ?? 0}</span></header>
+          <div>{graphNodes.map((node, index) => <div className={node.is_head ? 'is-head' : ''} key={node.id} title={node.rationale ?? node.label ?? node.short_id}><i /><strong>{node.label ?? node.short_id}</strong><small>{node.mutations.filter(Boolean).join(', ') || 'parent'}</small>{index < graphNodes.length - 1 ? <b /> : null}</div>)}</div>
+          {!graphNodes.length ? <p>Empty</p> : null}
         </article>
 
-        <article className="foldsmith-card foldsmith-dag">
-          <div className="foldsmith-card-title"><span><GitBranch />03</span><div><h3>Protein commit graph</h3><p>Content-addressed designs retain mutations, scores, parentage and provenance.</p></div></div>
-          <div className="foldsmith-dag-track">{graphNodes.map((node, index) => <div className={node.is_head ? 'is-head' : ''} key={node.id} title={node.rationale ?? node.label ?? node.short_id}><i /><span>{node.label ?? node.short_id}</span><small>{node.mutations.filter(Boolean).join(', ') || 'parent'} · {node.branch}</small>{index < graphNodes.length - 1 ? <b /> : null}</div>)}</div>
-          {!graphNodes.length ? <p className="foldsmith-empty">No protein commits yet.</p> : null}
+        <article className="b3-design-memory">
+          <header><strong>Memory</strong><span>{timeline.length}</span></header>
+          <div>{timeline.slice(0, 7).map((event) => <p key={event.id} title={event.summary}><span>{event.role}</span>{event.summary}</p>)}</div>
+          {!timeline.length ? <p>Empty</p> : null}
         </article>
 
-        <article className="foldsmith-card foldsmith-memory">
-          <div className="foldsmith-card-title"><span><Activity />04</span><div><h3>Learning memory</h3><p>Append-only observations become context and exclusions for the next round.</p></div></div>
-          <div className="foldsmith-timeline">{timeline.slice(0, 8).map((event) => <div key={event.id}><span>{event.kind} · {event.role}</span><p>{event.summary}</p></div>)}</div>
-          {!timeline.length ? <p className="foldsmith-empty">The observation log fills during a design cycle.</p> : null}
-        </article>
-
-        <article className="foldsmith-card foldsmith-shortlist">
-          <div className="foldsmith-card-title"><span><CheckCircle2 />05</span><div><h3>Wet-lab shortlist</h3><p>Ranked candidates with uncertainty, rationale, build cost and exportable order files.</p></div></div>
-          {shortlist && economics ? <><div className="foldsmith-economics"><div><span>Shortlist</span><strong>{economics.shortlist_size}/{economics.candidate_pool}</strong></div><div><span>Estimated cost</span><strong>{money(economics.shortlist_cost_usd)}</strong></div><div><span>Avoided spend</span><strong>{money(economics.savings_usd)}</strong></div><div><span>Expected hits</span><strong>{economics.expected_hits}</strong></div></div><p className="foldsmith-headline">{shortlist.narrative.headline}</p><div className="foldsmith-shortlist-table">{shortlist.pack.shortlist.map((item) => <div key={item.label}><b>#{item.rank}</b><span><strong>{item.label}</strong><small>{item.mutations.filter(Boolean).join(', ') || 'parent'}</small></span><em>{item.composite_score.toFixed(3)} · {Math.round(item.confidence * 100)}%</em><p>{item.why}</p></div>)}</div><div className="foldsmith-actions">{(['csv', 'json', 'fasta'] as const).map((format) => <a href={foldsmithApi.downloadUrl(`/cycles/${cycle?.id}/export?fmt=${format}`)} key={format}><Download />{format.toUpperCase()}</a>)}</div></> : <p className="foldsmith-empty">A completed cycle produces a ranked, exportable build list.</p>}
+        <article className="b3-design-lab">
+          <header><strong>Lab</strong>{economics ? <span>{money(economics.shortlist_cost_usd)}</span> : null}</header>
+          {shortlist && economics ? <><div className="b3-lab-metrics"><span>{economics.shortlist_size}/{economics.candidate_pool}</span><span>{money(economics.savings_usd)} saved</span><span>{economics.expected_hits} hits</span></div><div className="b3-lab-list">{shortlist.pack.shortlist.map((item) => <div key={item.label} title={item.why}><b>{item.rank}</b><strong>{item.label}</strong><code>{item.mutations.filter(Boolean).join(', ') || 'parent'}</code><span>{item.composite_score.toFixed(3)}</span></div>)}</div><footer>{(['csv', 'json', 'fasta'] as const).map((format) => <a href={foldsmithApi.downloadUrl(`/cycles/${cycle?.id}/export?fmt=${format}`)} key={format}>{format.toUpperCase()}</a>)}</footer></> : <p>Pending</p>}
         </article>
       </div>
-
-      <footer className="foldsmith-boundary"><AlertTriangle /><span>Foldsmith’s sequence, developability, structure and coarse-docking scores are transparent in-silico proxies. MoleculePilot’s local Vina/OpenMM workflows are separate real compute steps. Neither replaces experimental validation or clinical review.</span><ArrowUpRight /></footer>
     </section>
   )
 }

@@ -1,7 +1,8 @@
 # Foldsmith × MoleculePilot — integrated molecular design OS
 
-The `bati-2` architecture joins both applications instead of placing two unrelated demos beside
-each other:
+The `bati-3` architecture keeps the complete `bati-2` capability set behind a substantially leaner
+green-and-white interface. The structure, agent, design-cycle, versioning and wet-lab workflows are
+joined rather than presented as unrelated demos:
 
 * **MoleculePilot structural studio** — Mol* experimental-coordinate viewer, reversible molecular
   scene/coordinate edits, SHA-256 protein history, OpenAI tool actions, RDKit ligand preparation,
@@ -13,8 +14,8 @@ each other:
   same-origin route. The Foldsmith API key and both model-provider keys stay on the local machine.
 
 The integrated UI lives in `frontend/`; the Foldsmith FastAPI engine and tests remain in `backend/`.
-The **Design OS** workspace is the shared product surface linking design-cycle provenance to the
-professional structural workbench.
+The interface deliberately keeps explanations in the agent rather than surrounding the workspace
+with instructional copy.
 
 ## Local integrated run
 
@@ -30,8 +31,8 @@ npm run compute:setup
 npm run dev
 ```
 
-The frontend is at `http://127.0.0.1:3820`; the private remote preview uses a production frontend
-on `3822`. All scientific scores and simulation results remain clearly labelled by method and
+The `bati-3` frontend is at `http://127.0.0.1:3823`; its private remote preview uses the same port.
+All scientific scores and simulation results remain clearly labelled by method and
 require experimental validation.
 
 ---
