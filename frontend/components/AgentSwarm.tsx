@@ -1,5 +1,6 @@
 "use client";
 
+import { MetricBar, Tip } from "@/components/Charts";
 import PixelSprite from "@/components/PixelSprite";
 import type { AgentRun, Cycle } from "@/lib/api";
 
@@ -60,7 +61,11 @@ function AgentCard({ agent }: { agent: AgentRun }) {
       <div className="agent-meta">
         <div className="agent-name">
           <span className="k">{agent.role}</span>
-          <span className="mono" style={{ color: "var(--faint)", fontSize: 10 }}>
+          <span
+            className="mono"
+            style={{ color: "var(--faint)", fontSize: 10 }}
+            data-tip={`${agent.acus} of ${agent.acu_limit} agent compute units spent on this run`}
+          >
             {agent.acus}/{agent.acu_limit} ACU
           </span>
         </div>
@@ -71,14 +76,14 @@ function AgentCard({ agent }: { agent: AgentRun }) {
           <span style={{ color: "var(--faint)" }}>{agent.provider}</span>
           {agent.attempts > 1 && <span style={{ color: "var(--faint)" }}>attempt {agent.attempts}</span>}
         </div>
-        <div className="agent-task" title={agent.task}>
+        <div className="agent-task" data-tip={agent.task} title={agent.task}>
           {agent.task}
         </div>
         {agent.error && <div className="err">{agent.error}</div>}
         {feed.length > 0 && (
           <div className="glass" data-testid="agent-feed">
             {feed.map((l, i) => (
-              <div className="feed-line" key={i}>
+              <div className="feed-line" key={i} data-tip={l.message}>
                 <time dateTime={l.at}>{(l.at || "").slice(11, 19) || "--:--:--"}</time>
                 <span className="k">{l.message}</span>
               </div>
@@ -112,7 +117,13 @@ export default function AgentSwarm({
   return (
     <div data-testid="agent-swarm">
       <div className="pane-header">
-        <span className="label">agent swarm</span>
+        <span className="row">
+          <span className="label">agent swarm</span>
+          <Tip
+            text="One sprite per real backend agent run. Colour is the role family, the halo means the run is live, and frosted panels are agent-written output."
+            label="agent swarm"
+          />
+        </span>
         <span className="meta">{cycle ? `${active} active · ${agents.length} runs` : "idle"}</span>
       </div>
 
@@ -123,10 +134,16 @@ export default function AgentSwarm({
               round {cycle.round} · {cycle.status}
             </span>
             <span className="badge">{cycle.provider || "provider pending"}</span>
-            <span className="badge">
-              {cycle.acus_used} / {cycle.acu_limit} ACU
-            </span>
           </div>
+          <MetricBar
+            name="ACU budget"
+            value={cycle.acus_used}
+            max={Math.max(cycle.acu_limit, cycle.acus_used, 1)}
+            gate={cycle.acu_limit}
+            gateDir="lte"
+            display={`${cycle.acus_used}/${cycle.acu_limit}`}
+            tip="Agent compute units this cycle has spent against its hard limit; the run stops at the limit."
+          />
           {cycle.orchestrator_session_url && (
             <a
               href={cycle.orchestrator_session_url}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ScoreBar, Tip } from "@/components/Charts";
 import type { Graph, GraphNode } from "@/lib/api";
 
 const COL_W = 190;
@@ -66,7 +67,7 @@ export default function VersionDag({ graph }: { graph: Graph | null }) {
                 key={i}
                 d={`M ${a.x} ${a.y} C ${mid} ${a.y}, ${mid} ${b.y}, ${b.x} ${b.y}`}
                 fill="none"
-                stroke="#2c3a4d"
+                stroke="var(--line-strong)"
                 strokeWidth={1.6}
               />
             );
@@ -82,14 +83,14 @@ export default function VersionDag({ graph }: { graph: Graph | null }) {
                 cx={n.x}
                 cy={n.y}
                 r={n.is_head ? R + 3 : R}
-                fill={n.passed_filters ? "#58d3a3" : "#ffb457"}
-                stroke={selected?.id === n.id ? "#e6edf6" : "#0b0f14"}
+                fill={n.passed_filters ? "var(--accent)" : "var(--warn)"}
+                stroke={selected?.id === n.id ? "var(--ink)" : "#ffffff"}
                 strokeWidth={2}
               />
-              <text x={n.x + 16} y={n.y - 2} fill="#e6edf6" fontSize={11.5}>
+              <text x={n.x + 16} y={n.y - 2} fill="var(--ink)" fontSize={11.5} fontWeight={600}>
                 {n.label || n.short_id}
               </text>
-              <text x={n.x + 16} y={n.y + 12} fill="#8ea0b8" fontSize={10.5}>
+              <text x={n.x + 16} y={n.y + 12} fill="var(--muted)" fontSize={10.5}>
                 {n.branch}
                 {n.cycle_round ? ` · r${n.cycle_round}` : ""}
                 {n.scores?.composite_score !== undefined
@@ -107,22 +108,45 @@ export default function VersionDag({ graph }: { graph: Graph | null }) {
             <span className="mono muted">{selected.short_id}</span>
             <span className="badge">{selected.provider}</span>
             <span className="badge">{selected.agent_role}</span>
+            {selected.scores?.composite_score !== undefined && (
+              <ScoreBar
+                value={selected.scores.composite_score}
+                tip={`composite score ${selected.scores.composite_score.toFixed(3)}`}
+              />
+            )}
             {selected.devin_session_url && (
               <a className="badge" href={selected.devin_session_url} target="_blank" rel="noreferrer">
                 session ↗
               </a>
             )}
+            <Tip
+              text={selected.rationale || selected.message || "no rationale recorded"}
+              label={`why ${selected.label || selected.short_id}`}
+            />
           </div>
-          <p className="muted" style={{ marginBottom: 4 }}>
-            {selected.mutations.filter(Boolean).join(", ") || "root commit"}
-            {selected.failed_filters.length > 0 && ` · failed: ${selected.failed_filters.join(", ")}`}
-          </p>
-          <p style={{ margin: 0 }}>{selected.rationale || selected.message}</p>
+          <div className="row" style={{ marginTop: 6 }}>
+            <span className="mono muted">
+              {selected.mutations.filter(Boolean).join(", ") || "root commit"}
+            </span>
+            {selected.failed_filters.map((f) => (
+              <span key={f} className="pill no">
+                {f}
+              </span>
+            ))}
+          </div>
         </div>
       ) : (
-        <p className="hint" style={{ marginTop: 8 }}>
-          Click a node for provenance: mutations, scores, agent, provider and “why”.
-        </p>
+        <div className="legend" style={{ marginTop: 8 }}>
+          <span data-tip="passed every filter for its cycle" tabIndex={0}>
+            ● passed
+          </span>
+          <span data-tip="failed at least one filter — click for which" tabIndex={0}>
+            ● filtered
+          </span>
+          <span data-tip="click any node for provenance: mutations, scores, agent, provider and why" tabIndex={0}>
+            click a node
+          </span>
+        </div>
       )}
     </div>
   );

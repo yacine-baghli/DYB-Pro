@@ -4,9 +4,14 @@ import LearnedPane from "@/components/LearnedPane";
 import type { Learned, Proposal } from "@/lib/api";
 
 const learned: Learned = {
+  campaign_id: "campaign-1",
   headline: "v1 → v3: drift shrinking on Tm",
   lessons: ["oxidising host raised soluble fraction"],
   drift: [],
+  versions: [],
+  paper_count: 4,
+  hypotheses: { supported: 1, refuted: 0, open: 2 },
+  generated_at: "2026-01-01T00:00:00Z",
 };
 
 describe("learned pane", () => {

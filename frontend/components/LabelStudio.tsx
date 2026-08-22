@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Tip } from "@/components/Charts";
 import type { Commit, LabelNode, LabelsResponse } from "@/lib/api";
 
 const KINDS = [
@@ -26,7 +27,7 @@ function LabelTree({ nodes, depth = 0 }: { nodes: LabelNode[]; depth?: number })
           <b>{n.name || "(unnamed)"}</b>{" "}
           <span className="mono muted">[{n.residues.join(", ") || "no residues"}]</span>
           {n.superseded ? <span className="muted"> · refined</span> : null}
-          {n.note ? <div className="muted">{n.note}</div> : null}
+          {n.note ? <Tip text={n.note} label={n.name || n.kind} /> : null}
           {n.refinements.length > 0 && <LabelTree nodes={n.refinements} depth={depth + 1} />}
         </div>
       ))}
@@ -85,10 +86,20 @@ export default function LabelStudio({
 
   return (
     <div>
-      <p className="hint">
-        Click residues in <b>{commit.label}</b> ({commit.sequence.length} aa), then write a label.
-        Labels are versioned research objects — saving one wakes the daemon immediately.
-      </p>
+      <div className="row" style={{ marginBottom: 8 }}>
+        <span className="label">
+          {commit.label} · {commit.sequence.length} aa
+        </span>
+        <Tip
+          text="Click residues to select them, then write a label. Labels are versioned research objects — saving one wakes the daemon immediately."
+          label="label residues"
+        />
+        {KINDS.map((k) => (
+          <span key={k.kind} className="pill" style={{ color: k.hue, borderColor: k.hue }}>
+            {k.kind}
+          </span>
+        ))}
+      </div>
       <div className="seqgrid" aria-label="sequence residue selector">
         {commit.sequence.split("").map((aa, idx) => {
           const pos = idx + 1;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MetricBar, Tip } from "@/components/Charts";
 import type { Commit, RiskReport, WetlabPlan, WetlabResult } from "@/lib/api";
 import { fmt } from "@/lib/research";
 
@@ -46,45 +47,29 @@ export default function WetlabLoop({
 
   return (
     <div>
-      <p className="hint">
-        Predict → propose the cheapest informative pack → record results (simulator or real) →
-        residuals recalibrate the next proposal. Every metric comes from a tested skill.
-      </p>
-
-      <h3 className="subhead">predicted risk</h3>
+      <h3 className="subhead">
+        predicted risk{" "}
+        <Tip
+          text="Predict → propose the cheapest informative pack → record results (simulator or real) → residuals recalibrate the next proposal. Every metric comes from a tested skill."
+          label="wet-lab loop"
+        />
+      </h3>
       {risk ? (
-        <table>
-          <thead>
-            <tr>
-              <th>risk</th>
-              <th>level</th>
-              <th>mitigation</th>
-            </tr>
-          </thead>
-          <tbody>
-            {risk.risk.risks.slice(0, 6).map((r) => (
-              <tr key={r.risk}>
-                <td>
-                  {r.risk}
-                  <div className="muted">{r.detail}</div>
-                </td>
-                <td>
-                  <span className={`pill ${r.level === "high" ? "no" : r.level === "low" ? "ok" : ""}`}>
-                    {r.level}
-                  </span>
-                </td>
-                <td className="muted">{r.mitigation}</td>
-              </tr>
-            ))}
-            {risk.risk.risks.length === 0 && (
-              <tr>
-                <td colSpan={3} className="muted">
-                  no flagged liabilities for this version
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <div className="row" data-testid="risk-chart">
+          {risk.risk.risks.slice(0, 6).map((r) => (
+            <span
+              key={r.risk}
+              className={`pill ${r.level === "high" ? "no" : r.level === "low" ? "ok" : ""}`}
+              data-tip={`${r.level} · ${r.detail} — mitigation: ${r.mitigation}`}
+              tabIndex={0}
+            >
+              {r.risk}
+            </span>
+          ))}
+          {risk.risk.risks.length === 0 && (
+            <span className="muted">no flagged liabilities for this version</span>
+          )}
+        </div>
       ) : (
         <p className="muted">loading predictions…</p>
       )}
@@ -121,9 +106,9 @@ export default function WetlabLoop({
       {plan && (
         <div style={{ marginTop: 12 }}>
           <h3 className="subhead">
-            pack · ${fmt(plan.total_cost_usd)} · {fmt(plan.information_per_usd, 4)} info/$
+            pack · ${fmt(plan.total_cost_usd)} · {fmt(plan.information_per_usd, 4)} info/${" "}
+            <Tip text={plan.rationale} label="why this pack" />
           </h3>
-          <p className="muted">{plan.rationale}</p>
           <table>
             <thead>
               <tr>
@@ -143,33 +128,30 @@ export default function WetlabLoop({
                     {c.vector} · {c.expression_host}
                   </td>
                   <td className="muted">
-                    {c.route} · ${fmt(c.build_cost_usd)}
-                    <div>{c.notes}</div>
+                    <span data-tip={c.notes} tabIndex={0}>
+                      {c.route} · ${fmt(c.build_cost_usd)}
+                    </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <table style={{ marginTop: 8 }}>
-            <thead>
-              <tr>
-                <th>assay</th>
-                <th>measures</th>
-                <th>cost</th>
-                <th>days</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plan.assays.map((a) => (
-                <tr key={a.assay}>
-                  <td>{a.assay}</td>
-                  <td className="muted">{a.measures.join(", ")}</td>
-                  <td>${fmt(a.cost_usd)}</td>
-                  <td>{a.days}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="chart" style={{ marginTop: 8 }} data-testid="assay-chart">
+            <div className="legend">
+              <span>assay spend share</span>
+              <span>hover for what it measures</span>
+            </div>
+            {plan.assays.map((a) => (
+              <MetricBar
+                key={a.assay}
+                name={a.assay}
+                value={Number(a.cost_usd)}
+                max={Math.max(...plan.assays.map((x) => Number(x.cost_usd)), 1)}
+                display={`$${fmt(a.cost_usd)} · ${a.days}d`}
+                tip={`measures ${a.measures.join(", ")} · ${a.days} day${a.days === 1 ? "" : "s"} turnaround`}
+              />
+            ))}
+          </div>
           <div className="row" style={{ marginTop: 10 }}>
             <input
               type="text"
@@ -227,35 +209,40 @@ export default function WetlabLoop({
             measured vs predicted · source{" "}
             <span className={`pill ${latest.source === "simulator" ? "" : "ok"}`}>{latest.source}</span>
           </h3>
-          <table>
-            <thead>
-              <tr>
-                <th>metric</th>
-                <th>measured</th>
-                <th>predicted</th>
-                <th>residual</th>
-              </tr>
-            </thead>
-            <tbody>
-              {latest.measurements.map((m) => {
-                const r = latest.residuals[m.metric];
-                return (
-                  <tr key={m.metric}>
-                    <td>
-                      {m.metric}
-                      <span className="muted"> {m.unit}</span>
-                    </td>
-                    <td>{fmt(m.value)}</td>
-                    <td>{r ? fmt(r.predicted) : "—"}</td>
-                    <td className={r && Math.abs(r.residual) > 0 ? "muted" : ""}>
-                      {r ? fmt(r.residual) : "—"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="muted">{latest.error_model?.description || ""}</p>
+          <div className="chart" data-testid="residual-chart">
+            <div className="legend">
+              <span>bar = measured</span>
+              <span>gate = predicted</span>
+              {latest.error_model?.description && (
+                <span data-tip={latest.error_model.description} tabIndex={0}>
+                  error model
+                </span>
+              )}
+            </div>
+            {latest.measurements.map((m) => {
+              const r = latest.residuals[m.metric];
+              return (
+                <MetricBar
+                  key={m.metric}
+                  name={m.metric}
+                  value={Number(m.value)}
+                  unit={m.unit}
+                  gate={r ? Number(r.predicted) : null}
+                  gateDir="gte"
+                  display={`${fmt(m.value)}${m.unit ? ` ${m.unit}` : ""}${
+                    r ? ` (resid ${fmt(r.residual)})` : ""
+                  }`}
+                  tip={
+                    r
+                      ? `predicted ${fmt(r.predicted)}, measured ${fmt(m.value)} — residual ${fmt(
+                          r.residual,
+                        )} feeds the next recalibration.`
+                      : "measured only — no prediction was recorded for this metric."
+                  }
+                />
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
