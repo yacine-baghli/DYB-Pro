@@ -120,7 +120,7 @@ Real folding networks (AlphaFold/ESMFold weights), real MD engines, LIMS integra
 APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they can be swapped in
 (`toolkit/folding.py::FoldingBackend`).
 
-## FR10 — Research Module (single source of truth per campaign)
+## FR10 â€” Research Module (single source of truth per campaign)
 
 * FR10.1 One `ResearchProject` per design campaign; every protein version hangs off it.
 * FR10.2 Immutable research cache: paper records (DOI, title, abstract, extracted metrics,
@@ -133,7 +133,7 @@ APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they c
 * FR10.5 The UI answers "what we learned v1 -> latest": lessons, per-metric drift, actionable
   insights and the predicted next mutation/construct.
 
-## FR11 — Always-on Research Daemon
+## FR11 â€” Always-on Research Daemon
 
 * FR11.1 Runs independently of the request cycle: Celery beat task `foldsmith.daemon_tick` every
   `DAEMON_TICK_SECONDS`, plus a dedicated long-lived Devin supervisor session when credentialed.
@@ -146,7 +146,7 @@ APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they c
   work stays queued and is labelled `local-simulation`; simulated work is never presented as Devin
   execution.
 
-## FR12 — Wet-lab loop
+## FR12 â€” Wet-lab loop
 
 * FR12.1 Predict expression (host/temperature/media), solubility, purification recovery,
   Tm/stability, aggregation, disulfide/PTM liabilities, binding or activity assay choice, yield,
@@ -160,7 +160,7 @@ APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they c
 * FR12.5 The simulator samples from the predicted distribution widened by published assay noise,
   records its full error model and seed, and is always labelled `simulator`.
 
-## FR13 — Skills
+## FR13 â€” Skills
 
 * FR13.1 `skill.literature`, `skill.math`, `skill.physics`, `skill.chemistry`,
   `skill.drug_discovery`, `skill.wetlab_metrics` are executable modules with pydantic input/output
@@ -171,7 +171,7 @@ APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they c
 * FR13.4 Literature access uses open metadata only (OpenAlex, Semantic Scholar, optional PubMed);
   paywalled PDFs are never scraped, and the cache makes passes work offline.
 
-## FR14 — Protein labelling
+## FR14 â€” Protein labelling
 
 * FR14.1 Select residues or regions and attach labels: active site, liability, epitope, mutation
   intent, free-text note.
@@ -181,7 +181,7 @@ APIs, and multi-tenant billing. Interfaces are stubbed at the boundary so they c
 * FR14.4 Labels may be refined: a refinement nests under its parent and supersedes it without
   deleting history.
 
-## FR15 — Demo completeness
+## FR15 â€” Demo completeness
 
 * FR15.1 A seeded campaign with three versions, cached papers, one simulated wet-lab round per
   version, shrinking drift and a visible next-version proposal, built through the same code paths a
