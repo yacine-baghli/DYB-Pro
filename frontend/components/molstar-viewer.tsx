@@ -8,6 +8,10 @@ import {
   type ProteinViewerSettings,
 } from '@/lib/protein-versioning'
 import { analyzePdbSpatial, type PdbSpatialAnalysis } from '@/lib/pdb-spatial'
+import type { MolecularSelection } from '@/lib/pdb-context'
+
+type MolstarRepresentationLoci = { loci: unknown; repr?: unknown }
+type MolstarClickEvent = { current: MolstarRepresentationLoci }
 
 type ViewerMode = ProteinSceneMode
 type LoadState = 'loading' | 'ready' | 'error'
@@ -15,6 +19,24 @@ type MolstarViewerInstance = {
   dispose: () => void
   handleResize: () => void
   loadMvsData: (data: string, format: 'mvsj', options?: Record<string, unknown>) => Promise<unknown>
+  subscribe: <T>(observable: unknown, action: (event: T) => void) => { unsubscribe: () => void }
+  plugin: {
+    behaviors: { interaction: { click: unknown; selectionMode: { next: (value: boolean) => void } } }
+    managers: {
+      structure: {
+        selection: {
+          events: { loci: { add: unknown; clear: unknown } }
+        }
+      }
+      interactivity: {
+        setProps: (props: { granularity: 'residue' }) => void
+        lociSelects: {
+          deselectAll: () => void
+          selectOnly: (loci: MolstarRepresentationLoci, applyGranularity?: boolean) => void
+        }
+      }
+    }
+  }
 }
 type MolstarBrowserBundle = {
   Viewer: {
@@ -39,6 +61,8 @@ export type MolstarViewerProps = {
   onSceneModeChange?: (mode: ProteinSceneMode) => void
   viewerSettings?: ProteinViewerSettings
   onViewerSettingsChange?: (settings: ProteinViewerSettings) => void
+  onSelectionChange?: (selection: MolecularSelection | null) => void
+  selection?: MolecularSelection | null
   editOperations?: string[]
 }
 
@@ -297,6 +321,8 @@ export function MolstarViewer({
   onSceneModeChange,
   viewerSettings,
   onViewerSettingsChange,
+  onSelectionChange,
+  selection,
   editOperations = EMPTY_EDIT_OPERATIONS,
 }: MolstarViewerProps) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -309,6 +335,7 @@ export function MolstarViewer({
   const settingsKey = useMemo(() => JSON.stringify(settings), [settings])
   const editOperationsKey = useMemo(() => JSON.stringify(editOperations), [editOperations])
   const desiredSettingsRef = useRef<ProteinViewerSettings>(settings)
+  const onSelectionChangeRef = useRef(onSelectionChange)
   const lastSettingsKeyRef = useRef(settingsKey)
   const [loadState, setLoadState] = useState<LoadState>('loading')
   const [error, setError] = useState('')
@@ -319,6 +346,15 @@ export function MolstarViewer({
   const shellLabel = settings.focusSelection === 'distance_shell' || settings.bondFocus !== 'all'
     ? `${settings.distanceMinAngstroms}–${settings.distanceMaxAngstroms} Å shell`
     : '5 Å curated site'
+
+  useEffect(() => {
+    onSelectionChangeRef.current = onSelectionChange
+  }, [onSelectionChange])
+
+  useEffect(() => {
+    if (selection || !viewerRef.current) return
+    viewerRef.current.plugin.managers.interactivity.lociSelects.deselectAll()
+  }, [selection])
 
   const loadMode = useCallback(async (viewer: MolstarViewerInstance, nextMode: ViewerMode, nextSettings: ProteinViewerSettings) => {
     const request = ++sceneRequestRef.current
@@ -379,6 +415,68 @@ export function MolstarViewer({
         }
 
         viewerRef.current = viewer
+        viewer.plugin.behaviors.interaction.selectionMode.next(true)
+        viewer.plugin.managers.interactivity.setProps({ granularity: 'residue' })
+        const [{ StructureElement, StructureProperties }, { lociLabel }] = await Promise.all([
+          import('molstar/lib/mol-model/structure'),
+          import('molstar/lib/mol-theme/label'),
+        ])
+        const selectionFromLabel = (loci: unknown): MolecularSelection | null => {
+          const plainLabel = lociLabel(loci as never).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+          const fallback = plainLabel.match(/\|\s*([A-Za-z0-9_])\s*\|\s*([A-Za-z0-9]{1,3})\s+\d+\s+\[auth\s+(-?\d+)\]/i)
+          if (!fallback) return null
+          const [, chain, rawResidueName, rawResidueNumber] = fallback
+          const residueName = rawResidueName.toUpperCase()
+          const residueNumber = Number(rawResidueNumber)
+          const nonPolymerNames = new Set(['STI', 'LIG', 'HEM', 'ATP', 'ADP', 'GTP', 'GDP', 'NAD', 'FAD'])
+          const kind: MolecularSelection['kind'] = residueName === 'HOH'
+            ? 'water'
+            : nonPolymerNames.has(residueName)
+              ? 'ligand'
+              : 'residue'
+          return { kind, label: `${residueName} ${chain}:${residueNumber}`, chain, residueName, residueNumber, atomName: '', element: '', serial: 0 }
+        }
+        const safely = <T,>(read: () => T, fallback: T): T => {
+          try { return read() } catch { return fallback }
+        }
+        const publishSelection = (current: MolstarRepresentationLoci, markSelection: boolean) => {
+          try {
+            if (!StructureElement.Loci.is(current.loci)) {
+              const fallbackSelection = selectionFromLabel(current.loci)
+              if (!fallbackSelection) {
+                viewer.plugin.managers.interactivity.lociSelects.deselectAll()
+                onSelectionChangeRef.current?.(null)
+                return
+              }
+              if (markSelection) viewer.plugin.managers.interactivity.lociSelects.selectOnly(current, true)
+              onSelectionChangeRef.current?.(fallbackSelection)
+              return
+            }
+            const location = StructureElement.Loci.getFirstLocation(current.loci)
+            if (!location) return
+            const chain = StructureProperties.chain.auth_asym_id(location) || '_'
+            const residueName = StructureProperties.residue.auth_comp_id(location).toUpperCase()
+            const residueNumber = StructureProperties.residue.auth_seq_id(location)
+            const atomName = safely(() => StructureProperties.atom.auth_atom_id(location), '')
+            const element = safely(() => String(StructureProperties.atom.type_symbol(location)).toUpperCase(), '')
+            const serial = safely(() => StructureProperties.atom.id(location), 0)
+            const entityType = safely(() => StructureProperties.entity.type(location), '')
+            const kind: MolecularSelection['kind'] = entityType === 'water'
+              ? 'water'
+              : entityType === 'non-polymer'
+                ? 'ligand'
+                : 'residue'
+            if (markSelection) viewer.plugin.managers.interactivity.lociSelects.selectOnly(current, true)
+            onSelectionChangeRef.current?.({ kind, label: `${residueName} ${chain}:${residueNumber}${atomName ? ` · ${atomName} #${serial}` : ''}`, chain, residueName, residueNumber, atomName, element, serial })
+          } catch {
+            onSelectionChangeRef.current?.(selectionFromLabel(current.loci))
+          }
+        }
+        // Mol* owns the visual selection. We only mirror its semantic target into
+        // React; calling selectOnly here would emit an intermediate clear event
+        // and could erase the chat context that was just published.
+        viewer.subscribe<MolstarClickEvent>(viewer.plugin.behaviors.interaction.click, ({ current }) => publishSelection(current, false))
+        viewer.subscribe<unknown>(viewer.plugin.managers.structure.selection.events.loci.add, (loci) => publishSelection({ loci }, false))
         resizeObserver = new ResizeObserver(() => viewer.handleResize())
         resizeObserver.observe(host)
         await loadMode(viewer, desiredModeRef.current, desiredSettingsRef.current)

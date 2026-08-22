@@ -143,7 +143,8 @@ export default function PharmakonBoard() {
         </div>
         <ProviderBadge provider={provider} />
         <div className="grow" />
-        <Link href="/">← DYB Pro protein workspace</Link>
+        <Link href="/dyb-pro">← DYB Pro protein workspace</Link>
+        <Link href="/">Molecular workspace</Link>
         <input
           type="text"
           style={{ width: 220 }}

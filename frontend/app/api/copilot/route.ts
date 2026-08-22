@@ -33,11 +33,43 @@ type CopilotPayload = {
     checkedOutVersionId?: string
     viewerState?: string
     coordinateState?: string
+    selectedMolecule?: {
+      kind?: string
+      label?: string
+      chain?: string
+      residueName?: string
+      residueNumber?: number
+      atomName?: string
+      element?: string
+      serial?: number
+    }
+    residueInventory?: string
   }
 }
 
 const MAX_MESSAGE_COUNT = 8
 const MAX_MESSAGE_LENGTH = 4_000
+
+const RESIDUE_ALIASES: Array<[RegExp, string]> = [
+  [/\b(?:alanine|ala)\b/i, 'ALA'], [/\b(?:arginine|arg)\b/i, 'ARG'], [/\b(?:asparagine|asn)\b/i, 'ASN'],
+  [/\b(?:aspartate|aspartic acid|asp)\b/i, 'ASP'], [/\b(?:cysteine|cys)\b/i, 'CYS'], [/\b(?:glutamine|gln)\b/i, 'GLN'],
+  [/\b(?:glutamate|glutamic acid|glu)\b/i, 'GLU'], [/\b(?:glycine|gly)\b/i, 'GLY'], [/\b(?:histidine|his)\b/i, 'HIS'],
+  [/\b(?:isoleucine|ile)\b/i, 'ILE'], [/\b(?:leucine|leu)\b/i, 'LEU'], [/\b(?:lysine|lys)\b/i, 'LYS'],
+  [/\b(?:methionine|met)\b/i, 'MET'], [/\b(?:phenylalanine|phe)\b/i, 'PHE'], [/\b(?:proline|pro)\b/i, 'PRO'],
+  [/\b(?:serine|ser)\b/i, 'SER'], [/\b(?:threonine|thr)\b/i, 'THR'], [/\b(?:tryptophan|trp)\b/i, 'TRP'],
+  [/\b(?:tyrosine|tyrosene|tyr)\b/i, 'TYR'], [/\b(?:valine|val)\b/i, 'VAL'],
+]
+
+type SelectedMoleculeContext = {
+  kind: string
+  label: string
+  chain: string
+  residueName: string
+  residueNumber: number | null
+  atomName: string
+  element: string
+  serial: number | null
+}
 
 const baseInstructions = `You are MoleculePilot, an AI research-support assistant inside a local molecular workbench.
 
@@ -52,6 +84,8 @@ Hard rules:
 - If context includes a SMILES string, it was deliberately opted in by the user. Otherwise, do not ask for it unless needed.
 - Never claim that changing a visualization changes experimental coordinates or creates a scientifically validated structure.
 - Workspace actions are constrained, local, and reversible. Scene actions change only the view. apply_structure_edit materializes a real derived PDB revision, hashes it, and preserves the original in history.
+- A molecular item described as selected was explicitly clicked by the researcher in Mol*. Treat “this”, “that”, “it”, and “the selected one” as that exact item unless the new request clearly names another item.
+- The residue inventory comes from the currently loaded coordinate file. Use it to answer inventory questions and resolve an exact residue identifier instead of claiming you cannot inspect the structure.
 - The workbench has real local RDKit, PDBFixer, OpenMM, MDAnalysis, Meeko, AutoDock Vina, ProLIF, Open Babel, Gemmi, and Biopython engines. You may request only the explicitly supported bounded jobs below; never claim a job finished until the workspace returns its execution result.
 - When the researcher explicitly requests a supported workspace or compute operation and actions are enabled, you must include the matching action. Never write “running”, “proceeding”, or “I’ll do it” with an empty actions array.
 - A docking score is not a measured affinity. A short MD trajectory is not equilibration, convergence, binding stability, efficacy, safety, or clinical evidence.
@@ -111,6 +145,56 @@ function sanitizeMessages(messages: unknown): IncomingMessage[] {
     })
 }
 
+function inventoryResidues(summary: string, residueName: string) {
+  const group = summary.split('|').map((value) => value.trim()).find((value) => value.startsWith(`${residueName} `))
+  if (!group) return []
+  return group.slice(residueName.length + 1).split(',').map((value) => value.trim()).filter((value) => /^[A-Za-z0-9_]:-?\d{1,4}$/.test(value))
+}
+
+function referencedResidueName(messages: IncomingMessage[]) {
+  for (const message of [...messages].reverse()) {
+    if (message.role !== 'user') continue
+    const match = RESIDUE_ALIASES.find(([pattern]) => pattern.test(message.content))
+    if (match) return match[1]
+  }
+  return ''
+}
+
+function resolveResidueRequest(messages: IncomingMessage[], selected: SelectedMoleculeContext, inventory: string) {
+  const users = messages.filter((message) => message.role === 'user')
+  const last = users.at(-1)?.content.trim() ?? ''
+  const lower = last.toLowerCase()
+  const selectedResidueId = selected.chain && selected.residueNumber !== null ? `${selected.chain}:${selected.residueNumber}` : ''
+  const asksToRemove = /\b(remove|delete)\b/.test(lower)
+  const refersToSelection = /\b(this|that|it|selected|clicked)\b/.test(lower)
+  if (asksToRemove && selectedResidueId && (refersToSelection || !RESIDUE_ALIASES.some(([pattern]) => pattern.test(last)))) {
+    return {
+      action: { type: 'apply_structure_edit', value: `remove_residue:${selectedResidueId}`, reason: `Remove the explicitly selected ${selected.residueName} ${selectedResidueId} in a versioned derived coordinate revision.` } as AiWorkspaceAction,
+      text: `Using the selected ${selected.residueName} ${selectedResidueId}. I requested its removal as a versioned derived coordinate revision; the original remains in history.`,
+    }
+  }
+
+  const residueName = referencedResidueName(messages)
+  const candidates = residueName ? inventoryResidues(inventory, residueName) : []
+  const asksForList = /\b(list|show|which|what)\b/.test(lower) && /\b(existing|available|ones|residues?)\b/.test(lower)
+  if (asksForList && residueName) {
+    return { listing: candidates.length ? `${residueName} residues in the current coordinates: ${candidates.join(', ')}.` : `No ${residueName} residues are present in the current coordinates.` }
+  }
+
+  const priorRemoveRequest = users.slice(0, -1).reverse().find((message) => /\b(remove|delete)\b/i.test(message.content))
+  const authorizedChoice = asksToRemove && /\b(one|any|random)\b/.test(lower)
+    || /^(?:choose\s+)?(?:one|any|random)(?:\s+one)?[.!\s]*$/i.test(last) && !!priorRemoveRequest
+  if (authorizedChoice && residueName && candidates.length) {
+    const seed = users.map((message) => message.content).join('|').split('').reduce((sum, character) => sum + character.charCodeAt(0), 0)
+    const residueId = candidates[seed % candidates.length]
+    return {
+      action: { type: 'apply_structure_edit', value: `remove_residue:${residueId}`, reason: `The researcher authorized choosing one ${residueName} from the current residue inventory.` } as AiWorkspaceAction,
+      text: `I selected ${residueName} ${residueId} from the current coordinate inventory and requested its removal as a versioned derived revision. The source coordinates remain recoverable in history.`,
+    }
+  }
+  return {}
+}
+
 function sanitizeActions(value: unknown, enabled: boolean, skill: keyof typeof skillInstructions): AiWorkspaceAction[] {
   if (!enabled || skill === 'research' || !Array.isArray(value)) return []
   return value.slice(0, 6).flatMap((candidate): AiWorkspaceAction[] => {
@@ -156,7 +240,7 @@ function sanitizeActions(value: unknown, enabled: boolean, skill: keyof typeof s
       const match = rawValue.match(/^(rcsb|pubchem|chembl):(.{2,120})$/i)
       if (match) return [{ type, value: `${match[1].toLowerCase()}:${match[2].trim()}`, reason }]
     }
-    if (type === 'open_view' && ['workspace', 'structure', 'target', 'campaign', 'catalog', 'design'].includes(normalizedValue)) return [{ type, value: normalizedValue, reason }]
+    if (type === 'open_view' && ['workspace', 'structure', 'target', 'campaign', 'catalog', 'design', 'dyb-pro', 'pharmakon'].includes(normalizedValue)) return [{ type, value: normalizedValue, reason }]
     if (type === 'commit_snapshot' && rawValue) return [{ type, value: rawValue, reason }]
     return []
   })
@@ -231,6 +315,20 @@ export async function POST(request: Request) {
     checkedOutVersionId: toText(rawContext.checkedOutVersionId, 40),
     viewerState: toText(rawContext.viewerState, 500),
     coordinateState: toText(rawContext.coordinateState, 1_000),
+    selectedMolecule: (() => {
+      const raw = rawContext.selectedMolecule && typeof rawContext.selectedMolecule === 'object' ? rawContext.selectedMolecule : {}
+      return {
+        kind: toText(raw.kind, 20),
+        label: toText(raw.label, 160),
+        chain: toText(raw.chain, 4),
+        residueName: toText(raw.residueName, 8).toUpperCase(),
+        residueNumber: typeof raw.residueNumber === 'number' && Number.isFinite(raw.residueNumber) ? raw.residueNumber : null,
+        atomName: toText(raw.atomName, 12),
+        element: toText(raw.element, 4).toUpperCase(),
+        serial: typeof raw.serial === 'number' && Number.isFinite(raw.serial) ? raw.serial : null,
+      } satisfies SelectedMoleculeContext
+    })(),
+    residueInventory: toText(rawContext.residueInventory, 6_000),
   }
 
   const contextLines = [
@@ -244,6 +342,8 @@ export async function POST(request: Request) {
     context.checkedOutVersionId ? `Checked-out snapshot: ${context.checkedOutVersionId}` : '',
     context.viewerState ? `Current viewer edits: ${context.viewerState}` : '',
     context.coordinateState ? `Current coordinate revision: ${context.coordinateState}` : '',
+    context.selectedMolecule.label ? `Explicit Mol* selection: ${JSON.stringify(context.selectedMolecule)}` : '',
+    context.residueInventory ? `Current residue inventory (residue name followed by exact chain:number IDs): ${context.residueInventory}` : '',
   ].filter(Boolean)
 
   const conversation = messages
@@ -271,9 +371,9 @@ Supported action values:
 - apply_structure_edit: remove_waters; remove_ligand:STI; keep_ligand:STI:A:201; keep_ligand_shell:STI:A:201:min:max; remove_chain:A; keep_chain:A; remove_residue:A:201; keep_binding_site; translate_ligand:STI:dx:dy:dz; rotate_ligand:STI:axisX:axisY:axisZ:angleDegrees; transform_ligand:STI:axisX:axisY:axisZ:angle:dx:dy:dz; transform_chain:A:axisX:axisY:axisZ:angle:dx:dy:dz; transform_residue:A:201:axisX:axisY:axisZ:angle:dx:dy:dz; transform_all:axisX:axisY:axisZ:angle:dx:dy:dz; delete_atom:serial; move_atom:serial:dx:dy:dz; set_atom_position:serial:x:y:z; add_atom:parentSerial:element:x:y:z; rename_chain:A:B; add_water:x:y:z; or add_hydrogen:parentSerial:x:y:z. Rigid transforms rotate around the selected centroid, then translate. Coordinate edits are automatically committed, so do not add commit_snapshot merely to save them.
 - run_local_tool: prepare_protein:pH; prepare_ligand; dock:exhaustiveness:poses; or md:steps:temperatureK. These execute installed open-source engines locally and may take time. Defaults when unspecified: preparation pH 7.4, docking 8:9, MD 2500:300. Ligand preparation and docking use the current local SMILES field inside the browser even when raw SMILES was not opted into AI context; you do not need to see the string to issue the action.
 - search_database: rcsb:query, pubchem:query, or chembl:query. These query the official public APIs and return explicit provenance; no API key is required.
-- open_view: workspace, structure, target, campaign, catalog, or design.
+- open_view: workspace, structure, target, campaign, catalog, design, dyb-pro, or pharmakon.
 - commit_snapshot: a concise commit message.
-Use exact lowercase values. You can return up to six actions in execution order. “Hide/show” means a reversible scene action; “remove/delete/keep only in the file” means apply_structure_edit, which creates a real derived coordinate revision. For a requested 2–15 Å ligand environment, use set_distance_shell:2:15. If they explicitly want a derived coordinate file containing only the selected ligand plus that shell, use apply_structure_edit keep_ligand_shell:STI:A:201:2:15. For OH/CH bond isolation at a distance, combine set_distance_shell with focus_bonds. For “ligand only, no protein, colored cloud”, use isolate_ligand when they mean the view; when they explicitly say remove the surrounding protein from the coordinate file, use apply_structure_edit keep_ligand:STI:A:201 and then set_cloud. “Remove sticks” means set_bond_style:hidden for environment bonds and set_ligand_style:balls/cloud/hidden for the ligand. If the user requests docking, preparation, MD, or official database search, use the matching real tool action instead of saying it is unavailable. Explain necessary scientific choices and limitations, but do not block a bounded local run. Never apply a geometric transform, atom move/add/delete, or absolute coordinate change unless the user supplies an unambiguous selection and every required numeric parameter. Direct transforms change coordinates but do not minimize energy, repair bonds, or validate chemistry; say so briefly. Never add water, hydrogen, or another atom through the primitive editor unless the user supplies exact coordinates; prefer prepare_protein for validated PDBFixer hydrogen addition. If OH/CH is requested with zero hydrogens, offer/run prepare_protein first when appropriate.` : 'Workspace actions are disabled. The actions array must be empty.'}`,
+Use exact lowercase values. You can return up to six actions in execution order. “Hide/show” means a reversible scene action; “remove/delete/keep only in the file” means apply_structure_edit, which creates a real derived coordinate revision. When the user asks about existing residues, answer from the supplied inventory. When they say “this/that/it” and there is an explicit Mol* selection, use its exact chain, residue number, and atom serial. If they authorize “one”, “any”, or “random”, choose a concrete matching residue from the inventory and execute the removal instead of asking them to provide an ID. For a requested 2–15 Å ligand environment, use set_distance_shell:2:15. If they explicitly want a derived coordinate file containing only the selected ligand plus that shell, use apply_structure_edit keep_ligand_shell:STI:A:201:2:15. For OH/CH bond isolation at a distance, combine set_distance_shell with focus_bonds. For “ligand only, no protein, colored cloud”, use isolate_ligand when they mean the view; when they explicitly say remove the surrounding protein from the coordinate file, use apply_structure_edit keep_ligand:STI:A:201 and then set_cloud. “Remove sticks” means set_bond_style:hidden for environment bonds and set_ligand_style:balls/cloud/hidden for the ligand. If the user requests docking, preparation, MD, or official database search, use the matching real tool action instead of saying it is unavailable. Explain necessary scientific choices and limitations, but do not block a bounded local run. Never apply a geometric transform, atom move/add/delete, or absolute coordinate change unless the user supplies an unambiguous selection and every required numeric parameter. Direct transforms change coordinates but do not minimize energy, repair bonds, or validate chemistry; say so briefly. Never add water, hydrogen, or another atom through the primitive editor unless the user supplies exact coordinates; prefer prepare_protein for validated PDBFixer hydrogen addition. If OH/CH is requested with zero hydrogens, offer/run prepare_protein first when appropriate.` : 'Workspace actions are disabled. The actions array must be empty.'}`,
       input: `${contextLines.length ? `Selected local context (exploratory):\n${contextLines.join('\n')}\n\n` : ''}${conversation}`,
       text: {
         format: {
@@ -292,10 +392,16 @@ Use exact lowercase values. You can return up to six actions in execution order.
       return Response.json({ message: 'The AI service returned no text. Please try again.' }, { status: 502 })
     }
     const parsed = JSON.parse(rawOutput) as { text?: unknown; actions?: unknown }
-    const text = toText(parsed.text, 6_000)
+    let text = toText(parsed.text, 6_000)
     if (!text) return Response.json({ message: 'The AI service returned an invalid response. Please try again.' }, { status: 502 })
     let actions = sanitizeActions(parsed.actions, actionsEnabled, skill)
     if (!actions.length && actionsEnabled && skill !== 'research') actions = inferExplicitComputeAction(lastUserMessage.content)
+    const residueResolution = resolveResidueRequest(messages, context.selectedMolecule, context.residueInventory)
+    if (residueResolution.listing) text = `${text}\n\n${residueResolution.listing}`
+    if (residueResolution.action && actionsEnabled && skill !== 'research' && !actions.some((action) => action.type === 'apply_structure_edit')) {
+      actions = [...actions, residueResolution.action].slice(0, 6)
+      text = residueResolution.text ?? text
+    }
 
     return Response.json({ text, actions, model, skill })
   } catch (error) {

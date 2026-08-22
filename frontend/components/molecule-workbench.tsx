@@ -72,6 +72,11 @@ import type { PdbEditStats } from '@/lib/pdb-editing'
 import type { ComputeJobResult } from '@/lib/compute'
 import { MolstarViewer } from '@/components/molstar-viewer'
 import { FoldsmithDesignOs } from '@/components/foldsmith-design-os'
+import {
+  parsePdbResidueInventory,
+  summarizePdbResidueInventory,
+  type MolecularSelection,
+} from '@/lib/pdb-context'
 
 type ViewId = 'workspace' | 'structure' | 'target' | 'campaign' | 'design' | 'catalog'
 type ChatRole = 'assistant' | 'user'
@@ -378,6 +383,8 @@ export function MoleculeWorkbench() {
   const [selectedSkill, setSelectedSkill] = useState<AiSkillId>(DEFAULT_AI_SKILL)
   const [aiActionsEnabled, setAiActionsEnabled] = useState(true)
   const [aiPreferencesHydrated, setAiPreferencesHydrated] = useState(false)
+  const [molecularSelection, setMolecularSelection] = useState<MolecularSelection | null>(null)
+  const [residueInventory, setResidueInventory] = useState('')
 
   const analysis = useMemo(() => analyzeSmiles(smiles), [smiles])
   const candidates = useMemo(
@@ -412,6 +419,29 @@ export function MoleculeWorkbench() {
       hydrogenCount: activeRevision?.after.hydrogens ?? (isCrambin ? undefined : 0),
     }
   }, [sceneMode, smiles, structureRevision, viewerSettings, visibleProteinId])
+
+  useEffect(() => {
+    let active = true
+    void fetch(currentProteinSnapshot.structureUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error('Could not read the current coordinate inventory.')
+        return response.text()
+      })
+      .then((pdb) => {
+        if (!active) return
+        const inventory = parsePdbResidueInventory(pdb)
+        setResidueInventory(summarizePdbResidueInventory(inventory))
+        setMolecularSelection((current) => current && inventory.some((item) => (
+          item.chain === current.chain
+          && item.residueName === current.residueName
+          && item.residueNumber === current.residueNumber
+        )) ? current : null)
+      })
+      .catch(() => {
+        if (active) setResidueInventory('')
+      })
+    return () => { active = false }
+  }, [currentProteinSnapshot.structureUrl])
 
   const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
     setToast({ message, tone })
@@ -526,6 +556,7 @@ export function MoleculeWorkbench() {
     setViewerSettings({ ...DEFAULT_PROTEIN_VIEWER_SETTINGS })
     setStructureRevision(null)
     setLastComputeJob(null)
+    setMolecularSelection(null)
     setActiveView('workspace')
     showToast('Started a fresh local workspace.')
   }
@@ -852,8 +883,12 @@ export function MoleculeWorkbench() {
         executionNotes.push(`${payload.provenance}: ${payload.count ?? 0} result${payload.count === 1 ? '' : 's'}${preview ? ` · ${preview}` : ''}.`)
         applied += 1
       }
-      if (action.type === 'open_view' && ['workspace', 'structure', 'target', 'campaign', 'catalog'].includes(action.value)) {
+      if (action.type === 'open_view' && ['workspace', 'structure', 'target', 'campaign', 'catalog', 'design'].includes(action.value)) {
         setActiveView(action.value as ViewId)
+        applied += 1
+      }
+      if (action.type === 'open_view' && ['dyb-pro', 'pharmakon'].includes(action.value)) {
+        window.location.assign(`/${action.value}`)
         applied += 1
       }
       if (action.type === 'commit_snapshot') {
@@ -909,6 +944,8 @@ export function MoleculeWorkbench() {
               waters: currentProteinSnapshot.waterCount,
               hydrogens: currentProteinSnapshot.hydrogenCount,
             }),
+            selectedMolecule: molecularSelection ?? undefined,
+            residueInventory,
           },
         }),
       })
@@ -1221,14 +1258,21 @@ export function MoleculeWorkbench() {
         height="100%"
         editOperations={currentProteinSnapshot.editOperations}
         onSceneModeChange={setSceneMode}
+        onSelectionChange={setMolecularSelection}
         onViewerSettingsChange={setViewerSettings}
         pdbId={currentProteinSnapshot.pdbId}
         sceneMode={currentProteinSnapshot.sceneMode}
+        selection={molecularSelection}
         sourceLabel={currentProteinSnapshot.editOperations?.length ? 'Derived coordinates' : 'Experimental coordinates'}
         structureUrl={currentProteinSnapshot.structureUrl}
         title={currentProteinSnapshot.structureTitle}
         viewerSettings={viewerSettings}
       />
+      <div className={`b5-selection-context ${molecularSelection ? 'is-selected' : ''}`}>
+        <span>{molecularSelection ? 'Selected' : 'Selection'}</span>
+        <strong>{molecularSelection?.label ?? 'Click a residue or ligand'}</strong>
+        {molecularSelection ? <button onClick={() => setMolecularSelection(null)} type="button">Clear</button> : null}
+      </div>
       <div className="b3-structure-bar">
         <strong>{currentProteinSnapshot.pdbId}</strong>
         <span>{currentProteinSnapshot.atomCount?.toLocaleString() ?? '—'} atoms</span>
@@ -1332,6 +1376,8 @@ export function MoleculeWorkbench() {
             ['campaign', 'Rank'],
             ['catalog', 'Tools'],
           ] as Array<[ViewId, string]>).map(([id, label]) => <button className={activeView === id ? 'is-active' : ''} key={id} onClick={() => setActiveView(id)} type="button">{label}</button>)}
+          <button onClick={() => window.location.assign('/dyb-pro')} type="button">DYB</button>
+          <button onClick={() => window.location.assign('/pharmakon')} type="button">Pharma</button>
         </nav>
         <div className="b3-head-actions">
           <button onClick={() => setHistoryOpen(true)} title="Protein version history" type="button">{proteinRepository.activeBranch}@{shortVersionId(proteinRepository.checkedOutVersionId)}</button>
@@ -1352,6 +1398,7 @@ export function MoleculeWorkbench() {
               <label className="b4-action-toggle" title="Allow the agent to apply reversible scene and coordinate changes"><input checked={aiActionsEnabled} onChange={(event) => setAiActionsEnabled(event.target.checked)} type="checkbox" />Apply changes</label>
             </div>
           </details>
+          {molecularSelection ? <div className="b5-chat-context"><span>Context</span><strong>{molecularSelection.label}</strong></div> : null}
           <div className="b3-chat-log" aria-live="polite">
             {messages.map((message) => <div className={`b3-message ${message.role}`} key={message.id}><span>{message.role === 'assistant' ? 'Agent' : 'You'}{message.model ? ` · ${message.model}` : ''}</span><p>{message.content}</p>{message.actions?.length ? <div>{message.actions.map((action, index) => <small key={`${action.type}-${action.value}-${index}`} title={action.reason}>{formatAiAction(action)}</small>)}</div> : null}</div>)}
             {assistantState === 'sending' ? <div className="b3-thinking"><i /><i /><i /></div> : null}

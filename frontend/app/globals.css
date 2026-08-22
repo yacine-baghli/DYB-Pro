@@ -1962,5 +1962,19 @@ html, body { background: var(--b3-paper); }
 .b3-design-os { --b3-muted: #586b64; }
 .b3-design-os .b3-lab-list b { color: #536760; }
 
+/* bati-5 — explicit plot selection shared with the molecular agent */
+.b5-selection-context { position: absolute; z-index: 24; right: 28px; bottom: 74px; display: flex; min-height: 36px; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid rgba(195,218,208,.58); border-radius: 9px; color: #e7f2ed; background: rgba(8,30,30,.92); box-shadow: 0 10px 28px rgba(0,0,0,.18); backdrop-filter: blur(14px); }
+.b5-selection-context span { color: #bfd4cc; font-size: 7px; text-transform: uppercase; letter-spacing: .1em; }
+.b5-selection-context strong { color: #fff; font-size: 9px; }
+.b5-selection-context button { height: 22px; padding: 0 7px; border: 1px solid #89a69a; border-radius: 5px; color: #fff; background: #173f36; cursor: pointer; font-size: 7px; }
+.b5-selection-context.is-selected { border-color: #80b9a6; box-shadow: 0 0 0 2px rgba(97,199,173,.12), 0 12px 32px rgba(0,0,0,.2); }
+.b5-chat-context { min-height: 34px; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #9eb0a8; color: #081e1e; background: #e2eee8; }
+.b5-chat-context span { color: #365a50; font-size: 7px; text-transform: uppercase; letter-spacing: .1em; }
+.b5-chat-context strong { min-width: 0; overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Keep selection click-driven without exposing Mol*'s expert selection algebra. */
+.molstar-host .msp-selection-viewport-controls { display: none !important; }
+
 @media (max-width: 1040px) { .b3-design-command { grid-template-columns: minmax(160px,.8fr) minmax(220px,1.4fr) auto auto; } }
 @media (max-width: 760px) { .b4-agent-settings > summary { grid-template-columns: 1fr auto; }.b4-agent-settings > summary span { display: none; }.history-controls > summary { padding: 0 12px; } }
+@media (max-width: 760px) { .b5-selection-context { right: 20px; bottom: 70px; left: 20px; }.b5-selection-context strong { flex: 1; } }

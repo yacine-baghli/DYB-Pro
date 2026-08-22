@@ -259,6 +259,7 @@ export default function Workspace() {
         <ProviderBadge provider={provider} />
         {provider?.openai_configured && <span className="badge">OpenAI analysis on</span>}
         <div className="grow" />
+        <Link href="/">Molecular workspace</Link>
         <Link href="/pharmakon">Pharmakon drug programs →</Link>
         <button className="ghost" type="button" onClick={() => setPaletteOpen(true)}>
           <span className="kbd">⌘K</span> command palette
