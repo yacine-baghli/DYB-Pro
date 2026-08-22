@@ -18,9 +18,10 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Project, ProteinCommit, ResearchProject, utcnow
+from app.models import Project, ProteinCommit, ResearchProject, User, utcnow
 from app.services import cycle as cycle_svc
 from app.services import daemon as daemon_svc
 from app.services import labels as label_svc
@@ -158,6 +159,12 @@ def _measure(db: Session, rp: ResearchProject, commit: ProteinCommit, seed: int)
     return {"result_id": result.id, "plan_id": plan.id, "residuals": residuals}
 
 
+def _demo_scientist_id(db: Session) -> str | None:
+    """``ResidueLabel.created_by`` is a users.id foreign key, so a display name will not do."""
+    user = db.scalar(select(User).where(User.role == "scientist").order_by(User.created_at))
+    return user.id if user else None
+
+
 def seed_campaign(db: Session, project: Project) -> dict:
     """Idempotent: a campaign that already has simulated results is left untouched."""
     rp = research_svc.ensure_research_project(db, project)
@@ -176,7 +183,7 @@ def seed_campaign(db: Session, project: Project) -> dict:
         name=DEMO_LABEL["name"],
         residues=list(DEMO_LABEL["residues"]),
         note=DEMO_LABEL["note"],
-        created_by="Demo Scientist",
+        created_by=_demo_scientist_id(db),
     )
 
     versions = [root]
