@@ -50,8 +50,8 @@ export default function WetlabLoop({
           <thead>
             <tr>
               <th>risk</th>
-              <th>severity</th>
-              <th>failure mode</th>
+              <th>level</th>
+              <th>mitigation</th>
             </tr>
           </thead>
           <tbody>
@@ -59,14 +59,14 @@ export default function WetlabLoop({
               <tr key={r.risk}>
                 <td>
                   {r.risk}
-                  <div className="muted">{r.evidence}</div>
+                  <div className="muted">{r.detail}</div>
                 </td>
                 <td>
-                  <span className={`pill ${r.severity === "high" ? "no" : r.severity === "low" ? "ok" : ""}`}>
-                    {r.severity}
+                  <span className={`pill ${r.level === "high" ? "no" : r.level === "low" ? "ok" : ""}`}>
+                    {r.level}
                   </span>
                 </td>
-                <td className="muted">{r.failure_mode}</td>
+                <td className="muted">{r.mitigation}</td>
               </tr>
             ))}
             {risk.risk.risks.length === 0 && (
@@ -122,7 +122,7 @@ export default function WetlabLoop({
               <tr>
                 <th>construct</th>
                 <th>vector / host</th>
-                <th>why</th>
+                <th>build route</th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +135,10 @@ export default function WetlabLoop({
                   <td className="muted">
                     {c.vector} · {c.expression_host}
                   </td>
-                  <td className="muted">{c.why}</td>
+                  <td className="muted">
+                    {c.route} · ${fmt(c.build_cost_usd)}
+                    <div>{c.notes}</div>
+                  </td>
                 </tr>
               ))}
             </tbody>

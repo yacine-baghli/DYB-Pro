@@ -93,7 +93,7 @@ export default function LearnedPane({
                 <th>predicted wet-lab</th>
                 <th>value</th>
                 <th>± sd</th>
-                <th>source</th>
+                <th>method (skill)</th>
               </tr>
             </thead>
             <tbody>
@@ -104,7 +104,10 @@ export default function LearnedPane({
                   </td>
                   <td>{fmt(p.value)}</td>
                   <td>{fmt(p.sd)}</td>
-                  <td className="muted">{p.source}</td>
+                  <td className="muted">
+                    {p.method}
+                    <div className="mono">{p.skill}</div>
+                  </td>
                 </tr>
               ))}
             </tbody>

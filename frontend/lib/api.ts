@@ -383,7 +383,7 @@ export type RiskReport = {
   commit_id: string;
   predictions: Record<string, Prediction>;
   skills_used: string[];
-  risk: { risks: { risk: string; severity: string; evidence: string; failure_mode: string }[] };
+  risk: { risks: Risk[]; failure_modes: string[] };
 };
 
 export type Label = {
@@ -398,24 +398,34 @@ export type Label = {
   created_at: string;
 };
 
-export type Prediction = { value: number | boolean | null; sd: number; unit: string; source: string };
+export type Prediction = {
+  value: number | boolean | null;
+  sd: number;
+  unit: string;
+  method: string;
+  skill: string;
+  calibrated?: boolean;
+};
+
+export type Risk = { risk: string; level: string; detail: string; mitigation: string };
 
 export type WetlabPlan = {
   id: string;
   commit_id: string;
   status: string;
-  risk: { risks: { risk: string; severity: string; evidence: string; failure_mode: string }[] };
+  risk: { risks: Risk[]; failure_modes: string[] };
   predictions: Record<string, Prediction>;
   constructs: {
     label: string;
-    rank: number;
     vector: string;
     orf: string;
     expression_host: string;
-    why: string;
+    route: string;
+    notes: string;
+    build_cost_usd: number;
   }[];
   assays: { assay: string; measures: string[]; cost_usd: number; days: number; readout: string }[];
-  controls: string[];
+  controls: { control: string; why: string }[];
   thresholds: { metric: string; accept: string; reject: string }[];
   failure_modes: string[];
   total_cost_usd: number;

@@ -34,6 +34,7 @@ from app.models import (
     WetlabResult,
     utcnow,
 )
+from app.skills import seed_corpus
 from app.skills import wetlab_metrics as wm
 from app.toolkit import sequence as seqlib
 
@@ -567,7 +568,7 @@ def run_literature_pass(
     allow_network: bool = True,
 ) -> dict:
     """Search the open metadata APIs, always falling back to the cache — never to invention."""
-    corpus = cached_corpus(db, rp)
+    corpus = cached_corpus(db, rp) + seed_corpus.records()
     aggregate: dict = {"papers": [], "queries": [], "degraded": False, "degraded_reason": "",
                        "sources_used": [], "citations": []}
     for query in queries:

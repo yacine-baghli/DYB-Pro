@@ -31,6 +31,8 @@ def test_seed_campaign_builds_three_versions_with_measured_history(db):
 
     assert summary["seeded"] is True
     assert len(summary["versions"]) == 3, summary["versions"]
+    # the bundled corpus means the demo has citable evidence with no network at all
+    assert summary["papers"] > 0
 
     rp = research_svc.ensure_research_project(db, project)
     results = research_svc.results_for(db, rp)

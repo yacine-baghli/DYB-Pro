@@ -34,6 +34,12 @@ Module: `backend/app/skills/literature.py` - Tests: `backend/tests/test_skills.p
   from cache instead of re-querying, and the campaign keeps working with no network.
 - Rate limiting or an outage never fails a research pass: the skill returns `degraded=true` with the
   reason, the daemon records that on the event, and the UI shows it.
+- `app/skills/seed_corpus.py` is a small bundled corpus of open, widely-cited methods papers (the
+  ones the physics/chemistry heuristics are derived from). `run_literature_pass` always appends it to
+  the offline corpus, so a first pass on a clean database with `DAEMON_LITERATURE_NETWORK=false` still
+  has citable evidence. Those records are tagged `source="bundled-corpus"` and carry one-line
+  summaries written for this repository — no abstract is copied — and a real OpenAlex or Semantic
+  Scholar record for the same work supersedes them on de-duplication.
 
 ## Citations
 
