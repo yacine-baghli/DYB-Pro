@@ -17,6 +17,11 @@ export const DEFAULT_AI_MODEL: AiModelId = 'gpt-5.6-luna'
 export const AI_SKILLS = [
   { id: 'research', label: 'Research explainer', detail: 'Interprets selected evidence without changing the workspace.' },
   { id: 'scene', label: 'Structure director', detail: 'Controls Mol* and materializes supported derived PDB edits.' },
+  { id: 'site', label: 'Binding-site analyst', detail: 'Builds distance shells, ligand environments, and interaction-focused scenes.' },
+  { id: 'editing', label: 'Coordinate engineer', detail: 'Applies explicit atom, residue, chain, and rigid-body coordinate transformations.' },
+  { id: 'compute', label: 'Compute operator', detail: 'Plans and runs local preparation, docking, and bounded MD jobs.' },
+  { id: 'data', label: 'Database scout', detail: 'Queries official structural and chemical databases with provenance.' },
+  { id: 'design', label: 'Protein design strategist', detail: 'Moves between structural evidence, version control, and Foldsmith design cycles.' },
   { id: 'versioning', label: 'Version curator', detail: 'Creates, compares, and preserves coordinate revisions.' },
   { id: 'workflow', label: 'Workflow agent', detail: 'Combines scene, coordinate, navigation, and version tools iteratively.' },
 ] as const

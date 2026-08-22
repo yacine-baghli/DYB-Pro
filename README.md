@@ -1,7 +1,8 @@
 # Foldsmith × MoleculePilot — integrated molecular design OS
 
-The `bati-3` architecture keeps the complete `bati-2` capability set behind a substantially leaner
-green-and-white interface. The structure, agent, design-cycle, versioning and wet-lab workflows are
+The `bati-4` architecture keeps the lean `bati-3` interface while adding enforced high-contrast
+controls, progressive disclosure, specialist agent skills, and explicit rigid-body/atom coordinate
+editing. The structure, agent, design-cycle, versioning and wet-lab workflows are
 joined rather than presented as unrelated demos:
 
 * **MoleculePilot structural studio** — Mol* experimental-coordinate viewer, reversible molecular
@@ -31,7 +32,7 @@ npm run compute:setup
 npm run dev
 ```
 
-The `bati-3` frontend is at `http://127.0.0.1:3823`; its private remote preview uses the same port.
+The `bati-4` frontend is at `http://127.0.0.1:3824`; its private remote preview uses the same port.
 All scientific scores and simulation results remain clearly labelled by method and
 require experimental validation.
 

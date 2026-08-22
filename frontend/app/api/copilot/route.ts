@@ -61,6 +61,11 @@ Keep the answer concise. Use plain text suitable for an in-app research chat.`
 const skillInstructions = {
   research: 'Research explainer skill: explain the selected evidence. Return no workspace actions.',
   scene: 'Structure director skill: when the user clearly requests it, you may change the scene or materialize supported derived-coordinate edits. Coordinate edits are automatically versioned.',
+  site: 'Binding-site analyst skill: prioritize ligand-centered distance shells, explicit-water decisions, interaction-focused representations, and precise coordinate provenance.',
+  editing: 'Coordinate engineer skill: execute explicit atom, residue, chain, ligand, and rigid-body edits when selectors and numeric parameters are unambiguous. Warn that direct geometry edits require minimization and validation.',
+  compute: 'Compute operator skill: translate the request into bounded protein preparation, ligand preparation, AutoDock Vina, or OpenMM jobs and report engine provenance without overstating results.',
+  data: 'Database scout skill: use official RCSB, PubChem, and ChEMBL searches, clearly separate retrieved records from inference, and retain provenance.',
+  design: 'Protein design strategist skill: connect structural evidence to versioned design work, candidate ranking, and the integrated Foldsmith Design view.',
   versioning: 'Version curator skill: when requested, you may change a scene, materialize supported derived-coordinate edits, and append non-destructive protein snapshots.',
   workflow: 'Workflow agent skill: combine explanation, scene editing, supported coordinate editing, workspace navigation, and non-destructive versioning when they directly fulfill the request.',
 } as const
@@ -72,7 +77,7 @@ const responseSchema = {
     text: { type: 'string', minLength: 1, maxLength: 6000 },
     actions: {
       type: 'array',
-      maxItems: 3,
+      maxItems: 6,
       items: {
         type: 'object',
         additionalProperties: false,
@@ -108,7 +113,7 @@ function sanitizeMessages(messages: unknown): IncomingMessage[] {
 
 function sanitizeActions(value: unknown, enabled: boolean, skill: keyof typeof skillInstructions): AiWorkspaceAction[] {
   if (!enabled || skill === 'research' || !Array.isArray(value)) return []
-  return value.slice(0, 3).flatMap((candidate): AiWorkspaceAction[] => {
+  return value.slice(0, 6).flatMap((candidate): AiWorkspaceAction[] => {
     if (!candidate || typeof candidate !== 'object') return []
     const action = candidate as Record<string, unknown>
     const type = action.type
@@ -151,7 +156,7 @@ function sanitizeActions(value: unknown, enabled: boolean, skill: keyof typeof s
       const match = rawValue.match(/^(rcsb|pubchem|chembl):(.{2,120})$/i)
       if (match) return [{ type, value: `${match[1].toLowerCase()}:${match[2].trim()}`, reason }]
     }
-    if (type === 'open_view' && ['workspace', 'structure', 'target', 'campaign', 'catalog'].includes(normalizedValue)) return [{ type, value: normalizedValue, reason }]
+    if (type === 'open_view' && ['workspace', 'structure', 'target', 'campaign', 'catalog', 'design'].includes(normalizedValue)) return [{ type, value: normalizedValue, reason }]
     if (type === 'commit_snapshot' && rawValue) return [{ type, value: rawValue, reason }]
     return []
   })
@@ -263,12 +268,12 @@ Supported action values:
 - set_cloud: #rrggbb:opacity, with opacity from 0.1 to 1.
 - isolate_ligand: #rrggbb:opacity. This hides protein/site, focuses the ligand, and renders a Gaussian molecular cloud in that color.
 - reset_scene: default.
-- apply_structure_edit: remove_waters; remove_ligand:STI; keep_ligand:STI:A:201; keep_ligand_shell:STI:A:201:min:max; remove_chain:A; keep_chain:A; remove_residue:A:201; keep_binding_site; translate_ligand:STI:dx:dy:dz; add_water:x:y:z; or add_hydrogen:parentSerial:x:y:z. Coordinate edits are automatically committed, so do not add commit_snapshot merely to save them.
+- apply_structure_edit: remove_waters; remove_ligand:STI; keep_ligand:STI:A:201; keep_ligand_shell:STI:A:201:min:max; remove_chain:A; keep_chain:A; remove_residue:A:201; keep_binding_site; translate_ligand:STI:dx:dy:dz; rotate_ligand:STI:axisX:axisY:axisZ:angleDegrees; transform_ligand:STI:axisX:axisY:axisZ:angle:dx:dy:dz; transform_chain:A:axisX:axisY:axisZ:angle:dx:dy:dz; transform_residue:A:201:axisX:axisY:axisZ:angle:dx:dy:dz; transform_all:axisX:axisY:axisZ:angle:dx:dy:dz; delete_atom:serial; move_atom:serial:dx:dy:dz; set_atom_position:serial:x:y:z; add_atom:parentSerial:element:x:y:z; rename_chain:A:B; add_water:x:y:z; or add_hydrogen:parentSerial:x:y:z. Rigid transforms rotate around the selected centroid, then translate. Coordinate edits are automatically committed, so do not add commit_snapshot merely to save them.
 - run_local_tool: prepare_protein:pH; prepare_ligand; dock:exhaustiveness:poses; or md:steps:temperatureK. These execute installed open-source engines locally and may take time. Defaults when unspecified: preparation pH 7.4, docking 8:9, MD 2500:300. Ligand preparation and docking use the current local SMILES field inside the browser even when raw SMILES was not opted into AI context; you do not need to see the string to issue the action.
 - search_database: rcsb:query, pubchem:query, or chembl:query. These query the official public APIs and return explicit provenance; no API key is required.
-- open_view: workspace, structure, target, campaign, or catalog.
+- open_view: workspace, structure, target, campaign, catalog, or design.
 - commit_snapshot: a concise commit message.
-Use exact lowercase values. You can return up to three actions in execution order. “Hide/show” means a reversible scene action; “remove/delete/keep only in the file” means apply_structure_edit, which creates a real derived coordinate revision. For a requested 2–15 Å ligand environment, use set_distance_shell:2:15. If they explicitly want a derived coordinate file containing only the selected ligand plus that shell, use apply_structure_edit keep_ligand_shell:STI:A:201:2:15. For OH/CH bond isolation at a distance, combine set_distance_shell with focus_bonds. For “ligand only, no protein, colored cloud”, use isolate_ligand when they mean the view; when they explicitly say remove the surrounding protein from the coordinate file, use apply_structure_edit keep_ligand:STI:A:201 and then set_cloud. “Remove sticks” means set_bond_style:hidden for environment bonds and set_ligand_style:balls/cloud/hidden for the ligand. If the user requests docking, preparation, MD, or official database search, use the matching real tool action instead of saying it is unavailable. Explain necessary scientific choices and limitations, but do not block a bounded local run. Never use translate_ligand unless the user supplies the vector. Never add water or hydrogen through the primitive editor unless the user supplies exact coordinates; prefer prepare_protein for validated PDBFixer hydrogen addition. If OH/CH is requested with zero hydrogens, offer/run prepare_protein first when appropriate.` : 'Workspace actions are disabled. The actions array must be empty.'}`,
+Use exact lowercase values. You can return up to six actions in execution order. “Hide/show” means a reversible scene action; “remove/delete/keep only in the file” means apply_structure_edit, which creates a real derived coordinate revision. For a requested 2–15 Å ligand environment, use set_distance_shell:2:15. If they explicitly want a derived coordinate file containing only the selected ligand plus that shell, use apply_structure_edit keep_ligand_shell:STI:A:201:2:15. For OH/CH bond isolation at a distance, combine set_distance_shell with focus_bonds. For “ligand only, no protein, colored cloud”, use isolate_ligand when they mean the view; when they explicitly say remove the surrounding protein from the coordinate file, use apply_structure_edit keep_ligand:STI:A:201 and then set_cloud. “Remove sticks” means set_bond_style:hidden for environment bonds and set_ligand_style:balls/cloud/hidden for the ligand. If the user requests docking, preparation, MD, or official database search, use the matching real tool action instead of saying it is unavailable. Explain necessary scientific choices and limitations, but do not block a bounded local run. Never apply a geometric transform, atom move/add/delete, or absolute coordinate change unless the user supplies an unambiguous selection and every required numeric parameter. Direct transforms change coordinates but do not minimize energy, repair bonds, or validate chemistry; say so briefly. Never add water, hydrogen, or another atom through the primitive editor unless the user supplies exact coordinates; prefer prepare_protein for validated PDBFixer hydrogen addition. If OH/CH is requested with zero hydrogens, offer/run prepare_protein first when appropriate.` : 'Workspace actions are disabled. The actions array must be empty.'}`,
       input: `${contextLines.length ? `Selected local context (exploratory):\n${contextLines.join('\n')}\n\n` : ''}${conversation}`,
       text: {
         format: {

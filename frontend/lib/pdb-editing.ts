@@ -70,6 +70,16 @@ function finiteDistance(value: string) {
   return Number.isFinite(parsed) && parsed >= 2 && parsed <= 15 ? parsed : null
 }
 
+function finiteBounded(value: string, maximum: number) {
+  const parsed = Number.parseFloat(value)
+  return Number.isFinite(parsed) && Math.abs(parsed) <= maximum ? parsed : null
+}
+
+function normalizedNumbers(values: string[], maximums: number[]) {
+  const parsed = values.map((value, index) => finiteBounded(value, maximums[index] ?? 9999))
+  return parsed.every((value) => value !== null) ? parsed as number[] : null
+}
+
 export function normalizePdbEditOperation(rawValue: unknown): string | null {
   if (typeof rawValue !== 'string') return null
   const value = rawValue.trim().replaceAll(' ', '')
@@ -105,6 +115,37 @@ export function normalizePdbEditOperation(rawValue: unknown): string | null {
       return `translate_ligand:${parts[1].toUpperCase()}:${coordinates.join(':')}`
     }
   }
+  if (command === 'delete_atom' && /^\d{1,5}$/.test(parts[1] ?? '') && parts.length === 2) return `delete_atom:${Number(parts[1])}`
+  if ((command === 'move_atom' || command === 'set_atom_position') && /^\d{1,5}$/.test(parts[1] ?? '') && parts.length === 5) {
+    const coordinates = normalizedNumbers(parts.slice(2), command === 'move_atom' ? [25, 25, 25] : [9999, 9999, 9999])
+    if (coordinates) return `${command}:${Number(parts[1])}:${coordinates.join(':')}`
+  }
+  if (command === 'add_atom' && /^\d{1,5}$/.test(parts[1] ?? '') && /^[A-Za-z]{1,2}$/.test(parts[2] ?? '') && parts.length === 6) {
+    const coordinates = normalizedNumbers(parts.slice(3), [9999, 9999, 9999])
+    if (coordinates) return `add_atom:${Number(parts[1])}:${parts[2].toUpperCase()}:${coordinates.join(':')}`
+  }
+  if (command === 'rename_chain' && /^[A-Za-z0-9_]$/.test(parts[1] ?? '') && /^[A-Za-z0-9_]$/.test(parts[2] ?? '') && parts.length === 3) {
+    return `rename_chain:${parts[1].toUpperCase()}:${parts[2].toUpperCase()}`
+  }
+  if (command === 'rotate_ligand' && /^[A-Za-z0-9]{1,3}$/.test(parts[1] ?? '') && parts.length === 6) {
+    const transform = normalizedNumbers(parts.slice(2), [1, 1, 1, 360])
+    if (transform && Math.hypot(...transform.slice(0, 3)) > 0) return `rotate_ligand:${parts[1].toUpperCase()}:${transform.join(':')}`
+  }
+  const transformSelectors: Record<string, { selectorLength: number; valid: boolean }> = {
+    transform_all: { selectorLength: 0, valid: parts.length === 8 },
+    transform_ligand: { selectorLength: 1, valid: /^[A-Za-z0-9]{1,3}$/.test(parts[1] ?? '') && parts.length === 9 },
+    transform_chain: { selectorLength: 1, valid: /^[A-Za-z0-9_]$/.test(parts[1] ?? '') && parts.length === 9 },
+    transform_residue: { selectorLength: 2, valid: /^[A-Za-z0-9_]$/.test(parts[1] ?? '') && /^-?\d{1,4}$/.test(parts[2] ?? '') && parts.length === 10 },
+  }
+  const transformSpec = transformSelectors[command]
+  if (transformSpec?.valid) {
+    const numericStart = 1 + transformSpec.selectorLength
+    const transform = normalizedNumbers(parts.slice(numericStart), [1, 1, 1, 360, 25, 25, 25])
+    if (transform && Math.hypot(...transform.slice(0, 3)) > 0) {
+      const selector = parts.slice(1, numericStart).map((part, index) => index === 1 && command === 'transform_residue' ? String(Number(part)) : part.toUpperCase())
+      return `${command}${selector.length ? `:${selector.join(':')}` : ''}:${transform.join(':')}`
+    }
+  }
   if (command === 'add_water' && parts.length === 4) {
     const coordinates = parts.slice(1).map(finiteCoordinate)
     if (coordinates.every((coordinate) => coordinate !== null)) return `add_water:${coordinates.join(':')}`
@@ -127,6 +168,13 @@ export function describePdbEditOperation(operation: string) {
   if (command === 'keep_chain') return `Keep only chain ${parts[0]}`
   if (command === 'remove_residue') return `Remove residue ${parts[0]}:${parts[1]}`
   if (command === 'translate_ligand') return `Translate ${parts[0]} by (${parts.slice(1).join(', ')}) Å`
+  if (command === 'delete_atom') return `Delete atom serial ${parts[0]}`
+  if (command === 'move_atom') return `Move atom serial ${parts[0]} by (${parts.slice(1).join(', ')}) Å`
+  if (command === 'set_atom_position') return `Set atom serial ${parts[0]} to (${parts.slice(1).join(', ')}) Å`
+  if (command === 'add_atom') return `Add ${parts[1]} bonded to atom serial ${parts[0]}`
+  if (command === 'rename_chain') return `Rename chain ${parts[0]} to ${parts[1]}`
+  if (command === 'rotate_ligand') return `Rotate ${parts[0]} ${parts.at(-1)}° about axis (${parts.slice(1, 4).join(', ')})`
+  if (command.startsWith('transform_')) return `Rigid transform ${command.replace('transform_', '')} selection`
   if (command === 'add_water') return `Add water oxygen at (${parts.join(', ')}) Å`
   if (command === 'add_hydrogen') return `Add explicit hydrogen bonded to atom serial ${parts[0]}`
   return operation
@@ -157,6 +205,28 @@ function replaceCoordinate(line: string, offset: [number, number, number]) {
   const coordinates = [atom.x + offset[0], atom.y + offset[1], atom.z + offset[2]]
     .map((coordinate) => coordinate.toFixed(3).padStart(8))
   return `${line.slice(0, 30)}${coordinates.join('')}${line.slice(54)}`
+}
+
+function replacePosition(line: string, position: [number, number, number]) {
+  if (!parseAtom(line)) return line
+  const coordinates = position.map((coordinate) => coordinate.toFixed(3).padStart(8))
+  return `${line.slice(0, 30)}${coordinates.join('')}${line.slice(54)}`
+}
+
+function transformPosition(atom: AtomRecord, pivot: [number, number, number], axis: [number, number, number], angleDegrees: number, translation: [number, number, number]): [number, number, number] {
+  const magnitude = Math.hypot(...axis)
+  const [ux, uy, uz] = axis.map((value) => value / magnitude)
+  const angle = angleDegrees * Math.PI / 180
+  const cosine = Math.cos(angle)
+  const sine = Math.sin(angle)
+  const [x, y, z] = [atom.x - pivot[0], atom.y - pivot[1], atom.z - pivot[2]]
+  const dot = ux * x + uy * y + uz * z
+  const cross: [number, number, number] = [uy * z - uz * y, uz * x - ux * z, ux * y - uy * x]
+  return [
+    x * cosine + cross[0] * sine + ux * dot * (1 - cosine) + pivot[0] + translation[0],
+    y * cosine + cross[1] * sine + uy * dot * (1 - cosine) + pivot[1] + translation[1],
+    z * cosine + cross[2] * sine + uz * dot * (1 - cosine) + pivot[2] + translation[2],
+  ]
 }
 
 function makeAtomLine({
@@ -262,6 +332,58 @@ export function applyPdbEdits(sourcePdb: string, rawOperations: unknown[], baseP
       })
       warnings.push('Translated coordinates are a geometric edit, not a minimized or validated binding pose.')
     }
+    if (command === 'delete_atom') removeAtoms((atom) => atom.serial === Number(parts[0]))
+    if (command === 'move_atom') {
+      const serial = Number(parts[0])
+      const offset = parts.slice(1).map(Number) as [number, number, number]
+      lines = lines.map((line) => parseAtom(line)?.serial === serial ? replaceCoordinate(line, offset) : line)
+      warnings.push('The atom was moved geometrically without local minimization or bond-geometry validation.')
+    }
+    if (command === 'set_atom_position') {
+      const serial = Number(parts[0])
+      const position = parts.slice(1).map(Number) as [number, number, number]
+      lines = lines.map((line) => parseAtom(line)?.serial === serial ? replacePosition(line, position) : line)
+      warnings.push('The atom position was set directly without local minimization or bond-geometry validation.')
+    }
+    if (command === 'rename_chain') {
+      lines = lines.map((line) => {
+        const atom = parseAtom(line)
+        return atom?.chain === parts[0] ? `${line.slice(0, 21)}${parts[1]}${line.slice(22)}` : line
+      })
+    }
+    if (command === 'rotate_ligand' || command.startsWith('transform_')) {
+      let selector: (atom: AtomRecord) => boolean = () => false
+      let numbers: number[] = []
+      if (command === 'rotate_ligand') {
+        selector = (atom) => atom.record === 'HETATM' && atom.residueName === parts[0] && !isWater(atom)
+        numbers = [...parts.slice(1).map(Number), 0, 0, 0]
+      } else if (command === 'transform_all') {
+        selector = () => true
+        numbers = parts.map(Number)
+      } else if (command === 'transform_ligand') {
+        selector = (atom) => atom.record === 'HETATM' && atom.residueName === parts[0] && !isWater(atom)
+        numbers = parts.slice(1).map(Number)
+      } else if (command === 'transform_chain') {
+        selector = (atom) => atom.chain === parts[0]
+        numbers = parts.slice(1).map(Number)
+      } else if (command === 'transform_residue') {
+        selector = (atom) => atom.chain === parts[0] && atom.residueNumber === Number(parts[1])
+        numbers = parts.slice(2).map(Number)
+      }
+      const selected = lines.map(parseAtom).filter((atom): atom is AtomRecord => !!atom && selector(atom))
+      if (!selected.length) warnings.push(`The ${command.replace('_', ' ')} operation matched no atoms.`)
+      else {
+        const pivot: [number, number, number] = [0, 1, 2].map((index) => selected.reduce((sum, atom) => sum + [atom.x, atom.y, atom.z][index], 0) / selected.length) as [number, number, number]
+        const axis = numbers.slice(0, 3) as [number, number, number]
+        const angle = numbers[3]
+        const translation = numbers.slice(4, 7) as [number, number, number]
+        lines = lines.map((line) => {
+          const atom = parseAtom(line)
+          return atom && selector(atom) ? replacePosition(line, transformPosition(atom, pivot, axis, angle, translation)) : line
+        })
+        warnings.push('Rigid-body coordinates were transformed about the selected centroid and have not been minimized or structurally validated.')
+      }
+    }
     if (command === 'add_water') {
       const atoms = lines.map(parseAtom).filter((atom): atom is AtomRecord => !!atom)
       const serial = Math.max(0, ...atoms.map((atom) => atom.serial)) + 1
@@ -287,10 +409,24 @@ export function applyPdbEdits(sourcePdb: string, rawOperations: unknown[], baseP
         warnings.push('Added hydrogen uses explicit supplied coordinates; protonation state and geometry have not been validated.')
       }
     }
+    if (command === 'add_atom') {
+      const parentSerial = Number(parts[0])
+      const parent = lines.map(parseAtom).find((atom) => atom?.serial === parentSerial)
+      if (!parent) warnings.push(`Atom was not added because parent serial ${parentSerial} was not found.`)
+      else {
+        const atoms = lines.map(parseAtom).filter((atom): atom is AtomRecord => !!atom)
+        const serial = Math.max(0, ...atoms.map((atom) => atom.serial)) + 1
+        const [element, x, y, z] = [parts[1], ...parts.slice(2).map(Number)] as [string, number, number, number]
+        const atomLine = makeAtomLine({ ...parent, serial, atomName: element, x, y, z, element })
+        const endIndex = Math.max(0, lines.findIndex((line) => line.trim() === 'END'))
+        lines.splice(endIndex, 0, atomLine, `CONECT${String(parentSerial).padStart(5)}${String(serial).padStart(5)}`)
+        warnings.push('The added atom uses explicit supplied coordinates and connectivity; chemistry and geometry have not been validated.')
+      }
+    }
   }
 
   lines = cleanConect(lines, removedSerials).filter((line) => !line.startsWith('MASTER'))
-  if (operations.some((operation) => operation.startsWith('remove_') || operation.startsWith('keep_'))) {
+  if (operations.some((operation) => operation.startsWith('remove_') || operation.startsWith('keep_') || operation.startsWith('delete_atom') || operation.startsWith('rename_chain'))) {
     warnings.push('Atom and CONECT records were updated; inherited experimental header/sequence annotations may still describe the source deposition.')
   }
   const endIndex = lines.findIndex((line) => line.trim() === 'END')

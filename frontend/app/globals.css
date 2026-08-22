@@ -1104,3 +1104,57 @@ html, body { background: var(--b3-paper); }
   .b3-tool-grid { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 18px; }
   .b3-design-command { display: flex; flex-wrap: wrap; }.b3-design-command select, .b3-design-command textarea { flex: 1 1 220px; }.b3-design-grid { display: block; overflow: auto; }.b3-design-grid article { min-height: 190px; margin-bottom: 10px; }.b3-design-os { overflow: auto; }
 }
+
+/* bati-4 — high-contrast controls and progressive disclosure */
+.b4-agent-settings { position: relative; z-index: 40; border-bottom: 1px solid #bac7c1; color: #fff; background: var(--b3-ink); }
+.b4-agent-settings > summary { height: 46px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 9px; padding: 0 12px; cursor: pointer; list-style: none; }
+.b4-agent-settings > summary::-webkit-details-marker { display: none; }
+.b4-agent-settings > summary strong { color: #fff; font-size: 10px; }.b4-agent-settings > summary span { color: #d5e4de; font-size: 8px; }.b4-agent-settings > summary em { padding: 5px 7px; border: 1px solid #90aa9f; border-radius: 6px; color: #fff; font-size: 7px; font-style: normal; }
+.b4-agent-settings[open] > summary { border-bottom: 1px solid #32534b; }
+.b4-agent-settings > .b3-chat-config { position: absolute; top: 46px; right: 8px; left: 8px; display: grid; grid-template-columns: 1fr 1fr; height: auto; padding: 12px; border: 1px solid #9fb0a9; border-radius: 0 0 11px 11px; background: #fff; box-shadow: 0 18px 35px rgba(8,30,30,.2); }
+.b4-agent-settings .b3-chat-config label { display: grid; gap: 5px; color: #253d35; font-size: 8px; }.b4-agent-settings .b3-chat-config select { width: 100%; height: 34px; border-color: #7d948a; color: #081e1e; background: #fff; }
+.b4-agent-settings .b3-chat-config .b4-action-toggle { grid-column: 1 / -1; display: flex; min-height: 30px; align-items: center; color: #17392f; }
+
+.b3-design-command { grid-template-columns: minmax(190px,.7fr) minmax(300px,1.7fr) auto auto; }
+.b4-design-setup { position: relative; z-index: 30; }
+.b4-design-setup > summary { height: 35px; display: grid; place-items: center; padding: 0 13px; border: 1px solid #7f958c; border-radius: 7px; color: #17392f; background: #fff; cursor: pointer; font-size: 9px; list-style: none; }.b4-design-setup > summary::-webkit-details-marker { display: none; }
+.b4-design-setup > div { min-width: 210px; position: absolute; top: 41px; right: 0; display: grid; gap: 7px; padding: 9px; border: 1px solid #9cadA6; border-radius: 10px; background: #fff; box-shadow: 0 16px 36px rgba(8,30,30,.18); }
+.b4-design-setup > div button, .b4-design-setup .b3-design-upload { width: 100%; }.b4-design-setup .b3-engine { min-height: 28px; color: #28483f; }
+
+.b3-shell .history-drawer { border-color: #567069; color: #081e1e; background: #fff; }
+.b3-shell .history-header { min-height: 66px; border-color: #c7d1cd; background: #fff; }
+.b3-shell .history-title p { color: #365a50; }.b3-shell .history-title h2 { color: #081e1e; font-size: 18px; }
+.b3-shell .history-header > button { width: auto; height: 32px; padding: 0 12px; border-color: #527268; color: #fff; background: #081e1e; font-size: 8px; }.b3-shell .history-header > button:hover { color: #fff; background: #164b3e; }
+.history-controls { flex: 0 0 auto; border-bottom: 1px solid #c5d0cb; background: #f4f7f5; }
+.history-controls > summary, .history-provenance > summary, .history-more-actions > summary { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px; color: #17392f; cursor: pointer; font-size: 9px; font-weight: 700; list-style: none; }
+.history-controls > summary::-webkit-details-marker, .history-provenance > summary::-webkit-details-marker, .history-more-actions > summary::-webkit-details-marker { display: none; }
+.history-controls > summary::after, .history-provenance > summary::after, .history-more-actions > summary::after { content: '+'; color: #284d42; font: 600 14px ui-monospace, monospace; }.history-controls[open] > summary::after, .history-provenance[open] > summary::after, .history-more-actions[open] > summary::after { content: '−'; }
+.history-controls > summary strong { margin-left: auto; color: #17392f; font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.history-controls > div { padding-bottom: 12px; border-top: 1px solid #d9e1dd; }
+.b3-shell .history-repo-summary strong { color: #081e1e; }.b3-shell .history-eyebrow { color: #365a50; }.b3-shell .history-repo-summary small { color: #4d625b; }
+.b3-shell .history-export { border-color: #254c41; color: #fff; background: #164b3e; }.b3-shell .history-export:hover { color: #fff; background: #081e1e; }
+.b3-shell .history-branch-row { border-color: #93a69e; background: #fff; }.b3-shell .history-branch-row label { color: #17392f; }.b3-shell .history-branch-row select { border-color: #718b81; color: #081e1e; background: #fff; }.b3-shell .history-branch-row code, .b3-shell .history-entry-top code, .b3-shell .history-inspector-head strong { color: #704500; }
+.b3-shell .history-commit-panel { border-color: #6f8c82; background: #e7efeb; }.b3-shell .history-section-label { color: #284d42; }
+.b3-shell .history-input-row input { border-color: #6f887e; color: #081e1e; background: #fff; }.b3-shell .history-input-row input::placeholder { color: #586b64; opacity: 1; }.b3-shell .history-input-row input:focus { border-color: #164b3e; box-shadow: 0 0 0 3px rgba(22,75,62,.14); }
+.b3-shell .history-input-row button { border-color: #081e1e; color: #fff; background: #081e1e; }.b3-shell .history-input-row button:hover:not(:disabled) { background: #164b3e; }.b3-shell .history-input-row button:disabled { border-color: #667a73; color: #fff; background: #667a73; opacity: 1; }
+.b3-shell .history-content { border-color: #bdcbc5; background: #fff; }.b3-shell .history-timeline { border-color: #bdcbc5; background: #fff; }
+.b3-shell .history-graph i { border-color: #146476; background: #fff; box-shadow: 0 0 0 3px rgba(20,100,118,.12); }.b3-shell .history-entry.is-selected .history-graph i { background: #146476; }.b3-shell .history-graph span { background: #88a8a0; }
+.b3-shell .history-entry-card { color: #081e1e; }.b3-shell .history-entry-card:hover { border-color: #7c958b; background: #f0f5f2; }.b3-shell .history-entry.is-selected .history-entry-card { border-color: #3d6b5e; background: #e5efea; box-shadow: inset 3px 0 #164b3e; }
+.b3-shell .history-entry-card > strong { color: #081e1e; font-size: 10px; }.b3-shell .history-entry-card > p, .b3-shell .history-entry-top time { color: #4c625a; }
+.b3-shell .history-badges span { border-color: #8fa49b; color: #24473d; background: #fff; }.b3-shell .history-badges span.is-head { border-color: #246551; color: #0b563f; background: #e4f1eb; }
+.b3-shell .history-inspector { background: #fff; }.b3-shell .history-inspector-head span { color: #365a50; }.b3-shell .history-inspector-head > button { border-color: #164b3e; color: #fff; background: #164b3e; }.b3-shell .history-inspector-head > button:disabled { border-color: #2d664f; color: #fff; background: #2d664f; }
+.b3-shell .history-snapshot-grid { border-color: #34574d; background: #34574d; }.b3-shell .history-snapshot-grid div { background: #0d2b29; }.b3-shell .history-snapshot-grid dt { color: #bfd4cc; }.b3-shell .history-snapshot-grid dd { color: #fff; }
+.history-provenance, .history-more-actions { margin-top: 12px; border: 1px solid #9bada6; border-radius: 9px; overflow: hidden; background: #f7f9f8; }.history-provenance > summary, .history-more-actions > summary { min-height: 38px; padding: 0 11px; }.history-provenance > div, .history-more-actions > div { padding: 0 11px 11px; border-top: 1px solid #d8e1dd; }
+.b3-shell .history-hash { border-color: #8da198; background: #fff; }.b3-shell .history-hash span { color: #365a50; }.b3-shell .history-hash code { color: #17392f; }
+.b3-shell .history-coordinate-edits { border-color: #6f9184; background: #e7f1ec; }.b3-shell .history-coordinate-edits span { color: #225646; }.b3-shell .history-coordinate-edits code { color: #17392f; }
+.b3-shell .history-diff { border-color: #9dadA7; }.b3-shell .history-diff > div:not(.history-section-label) { border-color: #d4ddd9; }.b3-shell .history-diff > div > strong { color: #365a50; }.b3-shell .history-diff del { color: #731f28; background: #f3dfe1; }.b3-shell .history-diff ins { color: #0b563f; background: #dceee6; }.b3-shell .history-diff > p { color: #0b563f; }
+.b3-shell .history-input-row.is-secondary button { border-color: #164b3e; color: #fff; background: #164b3e; }.b3-shell .history-revert { border-color: #7d2832; color: #fff; background: #7d2832; }.b3-shell .history-revert:hover { border-color: #5f1520; color: #fff; background: #5f1520; }
+
+/* Small labels and global branch affordance stay above WCAG AA in every state. */
+.b3-head-actions button:first-child { border-color: #52746a; color: #fff; background: #153a35; }
+.b3-message > span, .b3-composer label { color: #586b64; }
+.b3-design-os { --b3-muted: #586b64; }
+.b3-design-os .b3-lab-list b { color: #536760; }
+
+@media (max-width: 1040px) { .b3-design-command { grid-template-columns: minmax(160px,.8fr) minmax(220px,1.4fr) auto auto; } }
+@media (max-width: 760px) { .b4-agent-settings > summary { grid-template-columns: 1fr auto; }.b4-agent-settings > summary span { display: none; }.history-controls > summary { padding: 0 12px; } }

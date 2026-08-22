@@ -155,9 +155,14 @@ export function FoldsmithDesignOs() {
         <select aria-label="Project" value={project?.id ?? ''} onChange={(event) => { const selected = projects.find((item) => item.id === event.target.value); if (selected) void selectProject(selected) }}>{projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
         <textarea aria-label="Protein design brief" onChange={(event) => setBrief(event.target.value)} placeholder="Design objective" rows={1} value={brief} />
         <button className="is-primary" disabled={!project || running || busy === 'cycle'} onClick={() => void runCycle()} type="button">{running ? 'Running' : 'Run'}</button>
-        <button disabled={busy === 'seed'} onClick={() => void seedDemo()} type="button">Demo</button>
-        <label className="b3-design-upload">Import<input accept=".fasta,.fa,.faa,.pdb,.ent,.cif,.mmcif,.csv,.tsv" onChange={(event) => void upload(event.target.files?.[0])} ref={uploadRef} type="file" /></label>
-        <span className="b3-engine"><i className={provider?.provider === 'devin' ? 'is-live' : ''} />{provider?.provider ?? 'checking'}</span>
+        <details className="b4-design-setup">
+          <summary>Setup</summary>
+          <div>
+            <button disabled={busy === 'seed'} onClick={() => void seedDemo()} type="button">Demo</button>
+            <label className="b3-design-upload">Import<input accept=".fasta,.fa,.faa,.pdb,.ent,.cif,.mmcif,.csv,.tsv" onChange={(event) => void upload(event.target.files?.[0])} ref={uploadRef} type="file" /></label>
+            <span className="b3-engine"><i className={provider?.provider === 'devin' ? 'is-live' : ''} />{provider?.provider ?? 'checking'}</span>
+          </div>
+        </details>
       </header>
 
       {error ? <div className="b3-design-error">{error}<button onClick={() => void load()} type="button">Retry</button></div> : null}

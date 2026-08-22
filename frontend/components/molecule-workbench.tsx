@@ -201,6 +201,34 @@ const toolCards: Array<{
     action: 'workspace',
     icon: Database,
   },
+  {
+    name: 'Rigid-body transforms',
+    description: 'Rotate and translate a ligand, residue, chain, or the complete coordinate model around its selected centroid.',
+    mode: 'local',
+    action: 'workspace',
+    icon: Workflow,
+  },
+  {
+    name: 'Atom coordinate editor',
+    description: 'Add, delete, move, or place a selected atom by serial number with immutable coordinate provenance.',
+    mode: 'local',
+    action: 'workspace',
+    icon: Atom,
+  },
+  {
+    name: 'Ligand environment shells',
+    description: 'Keep or visualize whole residues in a precise 2–15 Å shell around the selected ligand.',
+    mode: 'local',
+    action: 'workspace',
+    icon: CircleDashed,
+  },
+  {
+    name: 'Protein branching',
+    description: 'Commit, tag, branch, compare, inspect, and non-destructively revert coordinate revisions.',
+    mode: 'local',
+    action: 'workspace',
+    icon: GitBranch,
+  },
 ]
 
 function makeId() {
@@ -1316,11 +1344,14 @@ export function MoleculeWorkbench() {
       <main className="b3-main">
         <div className="b3-content">{renderLeanContent()}</div>
         {activeView !== 'design' ? <aside className="b3-chat" aria-label="AI workspace agent">
-          <div className="b3-chat-config">
-            <select aria-label="OpenAI model" onChange={(event) => setSelectedModel(event.target.value as AiModelId)} title="OpenAI model" value={selectedModel}>{AI_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}</select>
-            <select aria-label="AI skill" onChange={(event) => setSelectedSkill(event.target.value as AiSkillId)} title="Agent skill" value={selectedSkill}>{AI_SKILLS.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}</select>
-            <label title="Allow the agent to apply reversible scene and coordinate changes"><input checked={aiActionsEnabled} onChange={(event) => setAiActionsEnabled(event.target.checked)} type="checkbox" />Actions</label>
-          </div>
+          <details className="b4-agent-settings">
+            <summary><strong>{AI_MODELS.find((model) => model.id === selectedModel)?.label ?? selectedModel}</strong><span>{AI_SKILLS.find((skill) => skill.id === selectedSkill)?.label ?? selectedSkill}</span><em>{aiActionsEnabled ? 'Actions on' : 'Advisory'}</em></summary>
+            <div className="b3-chat-config">
+              <label><span>Model</span><select aria-label="OpenAI model" onChange={(event) => setSelectedModel(event.target.value as AiModelId)} title="OpenAI model" value={selectedModel}>{AI_MODELS.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}</select></label>
+              <label><span>Skill</span><select aria-label="AI skill" onChange={(event) => setSelectedSkill(event.target.value as AiSkillId)} title="Agent skill" value={selectedSkill}>{AI_SKILLS.map((skill) => <option key={skill.id} value={skill.id}>{skill.label}</option>)}</select></label>
+              <label className="b4-action-toggle" title="Allow the agent to apply reversible scene and coordinate changes"><input checked={aiActionsEnabled} onChange={(event) => setAiActionsEnabled(event.target.checked)} type="checkbox" />Apply changes</label>
+            </div>
+          </details>
           <div className="b3-chat-log" aria-live="polite">
             {messages.map((message) => <div className={`b3-message ${message.role}`} key={message.id}><span>{message.role === 'assistant' ? 'Agent' : 'You'}{message.model ? ` · ${message.model}` : ''}</span><p>{message.content}</p>{message.actions?.length ? <div>{message.actions.map((action, index) => <small key={`${action.type}-${action.value}-${index}`} title={action.reason}>{formatAiAction(action)}</small>)}</div> : null}</div>)}
             {assistantState === 'sending' ? <div className="b3-thinking"><i /><i /><i /></div> : null}

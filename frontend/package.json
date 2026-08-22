@@ -1,13 +1,13 @@
 {
-  "name": "foldsmith-bati3",
+  "name": "foldsmith-bati4",
   "version": "0.1.0",
   "description": "Independent local molecular workbench with an optional server-side OpenAI co-scientist.",
   "scripts": {
-    "dev": "next dev --port 3823 --hostname 127.0.0.1",
+    "dev": "next dev --port 3824 --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start --port 3823 --hostname 127.0.0.1",
-    "preview:remote": "next start --port 3823 --hostname 127.0.0.1",
-    "tunnel:remote": "cloudflared tunnel --url http://127.0.0.1:3823 --no-autoupdate",
+    "start": "next start --port 3824 --hostname 127.0.0.1",
+    "preview:remote": "next start --port 3824 --hostname 127.0.0.1",
+    "tunnel:remote": "cloudflared tunnel --url http://127.0.0.1:3824 --no-autoupdate",
     "compute:setup": "sh compute/setup.sh",
     "compute:status": ".compute/env/bin/python -c \"import rdkit, openmm, vina, MDAnalysis; print('RDKit', rdkit.__version__, '| OpenMM', openmm.__version__, '| Vina', vina.__version__, '| MDAnalysis', MDAnalysis.__version__)\"",
     "typecheck": "tsc --noEmit",
