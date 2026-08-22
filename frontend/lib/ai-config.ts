@@ -12,7 +12,7 @@ export const AI_MODELS = [
 ] as const
 
 export type AiModelId = (typeof AI_MODELS)[number]['id']
-export const DEFAULT_AI_MODEL: AiModelId = 'gpt-5.6-luna'
+export const DEFAULT_AI_MODEL: AiModelId = 'gpt-5.6-terra'
 
 export const AI_SKILLS = [
   { id: 'research', label: 'Research explainer', detail: 'Interprets selected evidence without changing the workspace.' },

@@ -125,7 +125,7 @@ type StructureRevision = {
 const initialSmiles = 'CC(=O)Oc1ccccc1C(=O)O'
 // Bump this key when defaults intentionally change so existing local sessions do
 // not silently keep an older default model forever.
-const AI_PREFERENCES_STORAGE_KEY = 'moleculepilot:ai-preferences:v2'
+const AI_PREFERENCES_STORAGE_KEY = 'moleculepilot:ai-preferences:v3'
 
 const viewItems: Array<{ id: ViewId; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'workspace', label: 'Workspace', icon: LayoutDashboard },

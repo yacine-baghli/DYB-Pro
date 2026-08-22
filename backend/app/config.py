@@ -46,8 +46,8 @@ class Settings(BaseSettings):
 
     # OpenAI
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4.1-mini"
-    openai_vision_model: str = "gpt-4.1-mini"
+    openai_model: str = "gpt-5.6-terra"
+    openai_vision_model: str = "gpt-5.6-terra"
 
     # Object storage
     s3_endpoint_url: str | None = None
