@@ -31,6 +31,11 @@ Then the research loop: **seed demo campaign** → label a residue → watch the
 Daemon react → **register simulated results** → read *what we learned v1 → latest* and the next-version
 proposal.
 
+**Pharmakon** builds a drug-discovery program on top of that history — small-molecule commits, a
+staged gate ladder with autonomy levels and human signatures, wet-lab experiment proposals, assay
+ingestion, prediction drift and a draft IND-style dossier. See [PHARMAKON.md](PHARMAKON.md), and
+read its "what the numbers are — and are not" section before trusting any prediction.
+
 See [DEMO.md](DEMO.md) for the narrated script, [REQUIREMENTS.md](REQUIREMENTS.md) for scope,
 [ARCHITECTURE.md](ARCHITECTURE.md) for the system design,
 [DEVIN_INTEGRATION.md](DEVIN_INTEGRATION.md) for exactly how the Devin API is used,
@@ -56,6 +61,7 @@ See [DEMO.md](DEMO.md) for the narrated script, [REQUIREMENTS.md](REQUIREMENTS.m
 | Seeded demo project (GB1 + IgG1 CH3) and 3-version campaign | `backend/app/seed.py`, `backend/app/services/demo_campaign.py` |
 | Backend tests | `backend/tests` |
 | Browser end-to-end tests | `frontend/e2e` |
+| Pharmakon: programs, gates, molecules, dossier | `backend/app/pharma`, `backend/app/chem`, `frontend/app/pharmakon` |
 
 ## Modes
 

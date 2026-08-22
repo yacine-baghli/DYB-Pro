@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     daemon_child_timeout_seconds: float = 420.0
     daemon_literature_network: bool = True
 
+    # Pharmakon
+    public_api_base: str = "http://localhost:8000"
+    pharma_daemon_frequency: str = "daily"
+
     # OpenAI
     openai_api_key: str | None = None
     openai_model: str = "gpt-4.1-mini"

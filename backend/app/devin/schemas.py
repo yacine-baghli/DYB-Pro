@@ -6,7 +6,10 @@ machine-readable results that DYB Pro can validate, score and commit.
 
 from __future__ import annotations
 
+from app.devin.pharma_schemas import PHARMA_ROLE_SCHEMAS, PHARMA_ROLES
+
 ROLES = ("sequence", "structure", "docking", "literature", "ranking")
+ALL_ROLES = (*ROLES, *PHARMA_ROLES)
 
 CANDIDATE_SCHEMA = {
     "type": "object",
@@ -365,6 +368,8 @@ ROLE_SCHEMAS = {
     "wetlab-planner": WETLAB_PLAN_SCHEMA,
     "learn-from-results": LEARN_SCHEMA,
     "insight-reporter": INSIGHT_SCHEMA,
+    "orchestrator": PLAN_SCHEMA,
+    **PHARMA_ROLE_SCHEMAS,
 }
 
 
