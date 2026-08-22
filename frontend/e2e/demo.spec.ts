@@ -69,6 +69,7 @@ test.describe("demo path", () => {
 
   test("every control on the 90-second path works", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("tab", { name: "research daemon" }).click();
 
     // pick the campaign: the demo project auto-selects and its history is summarised
     const summary = page.getByTestId("campaign-summary");

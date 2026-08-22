@@ -5,7 +5,7 @@ Supports both API flavors:
     ``cog_`` service-account keys. This is the default.
   * ``v1`` — personal-key endpoints (``/v1/sessions``).
 
-Everything Foldsmith needs is here: create sessions with playbooks/tags/ACU limits/structured
+Everything DYB Pro needs is here: create sessions with playbooks/tags/ACU limits/structured
 output schemas, poll status + structured output + ACU consumption, send follow-up messages, list
 child sessions, cancel (archive) sessions, and reconcile playbooks.
 """
@@ -184,9 +184,8 @@ class DevinClient:
         if self.flavor == "v3":
             return self._request(
                 "POST",
-                f"/v3/enterprise/sessions/{session_id}/messages",
+                f"/v3/organizations/{self.org_id}/sessions/{session_id}/messages",
                 json={"message": message},
-                params={"org_id": self.org_id} if self.org_id else None,
             )
         return self._request("POST", f"/v1/sessions/{session_id}/message", json={"message": message})
 
