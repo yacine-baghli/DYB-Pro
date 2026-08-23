@@ -1,0 +1,31 @@
+{
+  "name": "moleculepilot-local",
+  "version": "0.1.0",
+  "description": "Independent local molecular workbench with an optional server-side OpenAI co-scientist.",
+  "scripts": {
+    "dev": "next dev --port 3820 --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --port 3820 --hostname 127.0.0.1",
+    "preview:remote": "next start --port 3821 --hostname 127.0.0.1",
+    "tunnel:remote": "cloudflared tunnel --url http://127.0.0.1:3821 --no-autoupdate",
+    "compute:setup": "sh compute/setup.sh",
+    "compute:status": ".compute/env/bin/python -c \"import rdkit, openmm, vina, MDAnalysis; print('RDKit', rdkit.__version__, '| OpenMM', openmm.__version__, '| Vina', vina.__version__, '| MDAnalysis', MDAnalysis.__version__)\"",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run build"
+  },
+  "dependencies": {
+    "lucide-react": "^1.33.0",
+    "molstar": "^5.11.0",
+    "next": "^16.3.2",
+    "openai": "^7.5.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

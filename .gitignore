@@ -1,39 +1,21 @@
-# python
-__pycache__/
-*.py[cod]
-.venv/
-.venv*/
-venv/
-.pytest_cache/
-.ruff_cache/
-*.egg-info/
-
-# node / next
-node_modules/
-.next/
-.open-next/
-.wrangler/
-next-env.d.ts
+# dependencies and build output
+/node_modules
+/.next
+/out
 *.tsbuildinfo
 
-# local state
-.env
-.env.local
-.dev.vars
-.dev.vars.*
-!.dev.vars.example
-!**/.dev.vars.example
-*.sqlite
-*.sqlite3
-*.db
-artifacts/
-artifacts*/
-data/
-celerybeat-schedule*
-.tools/
+# local secrets and environment
+.env*
+!.env.example
+.compute/
+compute/jobs/
+.cloudflared-tunnel.pid
+__pycache__/
+*.pyc
 
-# os / editors
+# local tools
 .DS_Store
-Thumbs.db
-.idea/
-.vscode/
+*.log
+coverage/
+playwright-report/
+test-results/
