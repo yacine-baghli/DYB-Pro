@@ -1,145 +1,97 @@
-# DYB Pro — a pre-wetlab protein design OS
+# MoleculePilot (local)
 
-DYB Pro is a workspace for protein-design scientists. You type a research goal, drop in
-sequences/structures, and DYB Pro runs an autonomous in-silico design cycle that ends in a
-**ranked, ready-to-order wet-lab shortlist** plus a **git-like version history** of every design
-it ever proposed.
+An independent, local molecular workbench inspired by modern AI-assisted discovery workflows. It is **not affiliated with, endorsed by, or a copy of PlayMolecule**. The visual design, code, copy, and behavior in this folder are original.
 
-Devin is the research engine: one **orchestrator** session plans the cycle and fans out to
-specialized **child agents** (sequence, structure, docking/MD, literature, ranking) through the
-real Devin API. Every observation those agents make is committed to a protein version graph, and
-the next cycle reads that graph before proposing anything.
+## Included today
 
-```
-NL brief + FASTA/PDB  ->  orchestrator plans  ->  child agents run toolkit
-        ^                                                    |
-        |                                                    v
-  next cycle reads history  <-  immutable commits in version DAG  ->  wet-lab pack
-```
+- Paste a SMILES string to obtain a local, exploratory structure sketch, formula, approximate mass, basic descriptors, and transparent drug-likeness flags.
+- Review a deterministic, local example ranking table and export a Markdown report.
+- Look up public PDB entry metadata from RCSB using a 4-character PDB ID.
+- Use the optional AI Co-Scientist through a server-side OpenAI Responses API route; the browser never receives your API key.
+- Switch among supported OpenAI models and agent skills from the chat interface.
+- Use validated agent actions to control Mol*, edit visibility/focus/representation, and materialize real derived PDB revisions.
+- Select exact ligand-centered residue shells from 2–15 Å, focus explicit O–H/C–H bonds in that shell, hide sticks, switch the ligand to space-filling atoms, or render a colored Gaussian molecular cloud.
+- Remove waters, ligands, chains, or residues; keep only the selected ligand, a 2–15 Å ligand shell, a chain, or the curated 1IEP site; translate a ligand by an explicit vector; or add water/hydrogen at explicit coordinates.
+- Prepare proteins locally with PDBFixer/OpenMM: standardize supported residues, add missing heavy atoms and explicit hydrogens at a chosen pH, and write a new PDB.
+- Prepare ligands locally with RDKit ETKDGv3 plus MMFF94/UFF and export explicit-hydrogen SDF/PDB artifacts.
+- Run reproducible local docking with Meeko + AutoDock Vina, export PDBQT/SDF poses and a combined complex, and calculate a ProLIF residue-interaction fingerprint.
+- Run bounded protein-only implicit-solvent molecular dynamics with OpenMM, then calculate backbone RMSD and radius of gyration with MDAnalysis.
+- Search official RCSB PDB, NIH PubChem, and EMBL-EBI ChEMBL APIs with explicit source provenance and no paid API key.
+- Hash, commit, compare, check out, revert, and export every protein coordinate revision through browser-local Git-style history.
+- Browse a candid tool catalog that distinguishes local features from capabilities that require an external validated compute backend.
 
-## 90-second demo
+## Run it
 
-```bash
-cp .env.example .env          # add DEVIN_API_KEY / OPENAI_API_KEY if you have them
-docker compose up --build     # one command
-open http://localhost:3000
-```
-
-Three clicks: **Load demo project** → **Run design cycle** → **Export wet-lab shortlist**.
-
-**Pharmakon** builds a drug-discovery program on top of that history — small-molecule commits, a
-staged gate ladder with autonomy levels and human signatures, wet-lab experiment proposals, assay
-ingestion, prediction drift and a draft IND-style dossier. See [PHARMAKON.md](PHARMAKON.md), and
-read its "what the numbers are — and are not" section before trusting any prediction.
-
-See [DEMO.md](DEMO.md) for the narrated script, [REQUIREMENTS.md](REQUIREMENTS.md) for scope,
-[ARCHITECTURE.md](ARCHITECTURE.md) for the system design and
-[DEVIN_INTEGRATION.md](DEVIN_INTEGRATION.md) for exactly how the Devin API is used.
-
-## What's in the box
-
-| Surface | Where |
-| --- | --- |
-| Workspace: brief + uploads, agent swarm, version DAG, observation log, shortlist | `frontend/` (Next.js) |
-| REST API + OpenAPI (`/docs`) | `backend/app/api` |
-| Protein version control (commits, diffs, branch/merge, lineage) | `backend/app/versioning` |
-| In-silico toolkit (open source only, cited methods) | `backend/app/toolkit` |
-| Real Devin API client + orchestrator/child fan-out | `backend/app/devin` |
-| Ranking, wet-lab pack, history digest, OpenAI analysis | `backend/app/services` |
-| Celery experiment queue with logs + retries | `backend/app/worker.py` |
-| Seeded demo project (GB1 + IgG1 CH3) | `backend/app/seed.py` |
-| Backend tests | `backend/tests` |
-| Pharmakon: programs, gates, molecules, dossier | `backend/app/pharma`, `backend/app/chem`, `frontend/app/pharmakon` |
-
-## Modes
-
-DYB Pro never pretends to be Devin. The execution provider of every agent run is recorded and
-displayed:
-
-* `devin` — real Devin sessions (requires `DEVIN_API_KEY`). Orchestrator + children, tags,
-  playbooks, ACU limits, structured handoff, polling, cancellation.
-* `local-simulation` — only when `ALLOW_LOCAL_SIMULATION=true` and no API key is present. The
-  same toolkit runs in-process so the demo is still end-to-end, and every run/commit is labelled
-  `local-simulation` in the API and the UI.
-
-## Development
+Working directory: `/Users/batikanor2/Documents/development/personal-git/playmolecule-local`
 
 ```bash
-# backend: no network and no credentials needed
-cd backend && pip install -r requirements.txt && pytest && ruff check .
-
-# api only (SQLite + local artifact storage fallback)
-uvicorn app.main:app --reload
-
-# frontend
-cd frontend && npm install && npm run typecheck && npm run build
+cd /Users/batikanor2/Documents/development/personal-git/playmolecule-local
+npm run dev
 ```
 
-The compose stack runs Postgres, Redis, MinIO, the API, a Celery worker for design cycles, a
-separate worker + beat for the research daemon, and the Next.js web app. Running the API alone
-falls back to SQLite, local artifact storage and inline (eager) execution, so nothing extra is
-required for development.
+Open [http://127.0.0.1:3820](http://127.0.0.1:3820).
 
-## The research daemon
+## Local scientific engines
 
-Design cycles run on request; research runs continuously. Anything that changes a project — an
-upload, a committed design, an ingested measurement, or `POST /api/projects/{id}/research` — writes
-a durable `queued` research event. A dedicated worker (`research` queue, its own beat tick) picks
-it up, diffs the project against the last completed event, reuses cached research, researches only
-what is new, recomputes the toolkit metrics on the current head and re-estimates drift.
+The reproducible Python environment lives outside source control in `.compute/env`; its specification is tracked in `compute/environment.yml`.
 
-* **No trigger is dropped, and no trigger fans out.** Triggers arriving while an event is still
-  queued are merged into it (`triggers`, `coalesced`), so a cycle that commits thirteen designs
-  produces one research event, and an event survives a worker restart because it lives in the
-  database rather than in a subscription.
-* **The cache is append-only.** Research is keyed by topic (`mutation:T25V`, `liability:N-glyc`,
-  `drift:stability`), so a question answered for v2 is reused for v9 — visible as `cache_hits`,
-  `cache_writes` and per-note `reuse_count`. Notes are never deleted or overwritten.
-* **One session per project, not per change.** With `DEVIN_API_KEY` set, the daemon keeps its own
-  long-lived Devin session per project and messages it. Without one it runs the labelled
-  `local-simulation` provider, which restates published heuristics and searches nothing — the
-  provider is recorded on every event and note, so a simulated finding can never be mistaken for a
-  literature search.
-* Failed events stay in the list as `failed` with their error, rather than disappearing.
+```bash
+cd /Users/batikanor2/Documents/development/personal-git/playmolecule-local
+brew install micromamba
+npm run compute:setup
+npm run compute:status
+```
 
-Tune with `RESEARCH_DAEMON_ENABLED`, `RESEARCH_DEBOUNCE_SECONDS`, `RESEARCH_TICK_SECONDS`,
-`RESEARCH_ACU_LIMIT` and `RESEARCH_MAX_TOPICS_PER_EVENT`.
+Installed engine stack: RDKit, PDBFixer, OpenMM, AutoDock Vina, Meeko, MDAnalysis, ProLIF, Open Babel, Gemmi, and Biopython. Local jobs write immutable, SHA-256-addressed artifacts under the ignored `compute/jobs/` directory. The Next.js server invokes only a strict allowlist of bounded operations; chat text is never executed as shell code.
 
-## What DYB Pro does not know
+For a production-like local run:
 
-Every in-silico number in DYB Pro is an **uncalibrated proxy**, reported in arbitrary units, and
-the product refuses to dress them up:
+```bash
+cd /Users/batikanor2/Documents/development/personal-git/playmolecule-local
+npm run build && npm run start
+```
 
-* Folded structures are **coarse CA-only models** (`model:` provenance), not experimental
-  structures. Burial, contacts, compactness and docking read off that model, and each design
-  carries a `geometry_usable` flag when its own compactness/clash check fails.
-* The stability score is a directional, antisymmetric **risk proxy** — not kcal/mol, not a Tm
-  shift; epistasis between sites is not modelled.
-* Docking scores order candidates against one fixed receptor. They are not affinities and cannot
-  be converted to a KD. `minimize_geometry` is steepest descent on a soft potential, not MD.
-* The wet-lab pack says what to build and what to **measure**. It predicts no assay outcome and
-  reports no probability that a design validates.
-* Cost figures are indicative list prices for consumables/services, excluding labour and
-  overheads. Avoided spend is the cost of builds you did not order — not a validated saving.
-* Hit rates and proxy/measurement agreement (Kendall tau) appear only after you ingest measured
-  results (`POST /api/projects/{id}/results` or a results CSV), and stay per-project and
-  small-sample. Measurements never overwrite a commit's scores; drift stays inspectable at
-  `GET /api/projects/{id}/calibration`.
-* The daemon researches and re-estimates drift; it does not itself propose or commit designs, and
-  its drift numbers are the same small-sample calibration reported above.
+## Optional OpenAI Co-Scientist
 
-## Private previews and public structure tools
+1. Rotate/revoke the credential that was pasted into chat; treat it as exposed.
+2. Put the replacement in the ignored `.env.local` file:
 
-The web app uses a same-origin `/api/dyb-pro` proxy by default. The browser only sends an API
-key when a scientist explicitly enters an override; the server-side `DYB_PRO_API_KEY` is kept
-out of the browser bundle. Set `NEXT_PUBLIC_API_BASE` only for legacy direct-to-backend
-development. For private previews, set both `APP_BASIC_AUTH_USER` and
-`APP_BASIC_AUTH_PASSWORD` to enable the optional HTTP Basic-auth gate.
+   ```bash
+   OPENAI_API_KEY=your_new_key_here
+   OPENAI_MODEL=gpt-4.1-mini
+   ```
 
-The workspace also includes an honest-provenance search panel for public RCSB PDB, NIH PubChem
-and EMBL-EBI ChEMBL APIs. A structure viewer renders the selected project's head commit when a
-PDB structure is available, with a raw-PDB download fallback when it is not.
+3. Restart `npm run dev`.
 
-Licensed under the repository's LICENSE. No proprietary third-party code, UI, text or data is
-used; all scoring methods are re-implemented from published, cited literature and are documented
-in `backend/app/toolkit/CITATIONS.md`.
+`OPENAI_API_KEY` is read only in `app/api/copilot/route.ts`; it is never named with `NEXT_PUBLIC_`, rendered into the UI, or committed. By default, the assistant receives selected descriptors and workspace state only. Raw SMILES is sent only when the user checks the explicit opt-in box.
+
+## Private remote preview
+
+Every page, asset, and API route is protected by HTTP Basic Authentication when
+`APP_BASIC_AUTH_USER` and `APP_BASIC_AUTH_PASSWORD` are configured in the ignored
+`.env.local`. A Cloudflare Quick Tunnel can expose the still-local server for a
+temporary test session. Stop the tunnel process after testing; Quick Tunnel URLs
+are temporary and are not a production deployment.
+
+The tunnel targets a local production build on port `3821`, while the development
+server remains on `3820`. This avoids exposing Next.js development HMR WebSockets
+through Basic Authentication and gives remote testers the same stable Mol* asset
+loading path as a production deployment.
+
+Coordinate edits are deterministic transformations performed by `app/api/structure/route.ts`. The bundled source PDB is immutable. Each derived URL contains the normalized operation list; the returned PDB contains provenance remarks and receives a fresh SHA-256 hash before it is committed to protein history.
+
+Distance shells are computed directly from PDB Cartesian coordinates using nearest heavy-atom distance to the selected STI A:201 ligand. O–H/C–H isolation requires explicit hydrogen records. The bundled X-ray deposition contains none, so those filters honestly return no bonds until exact or externally validated protonation coordinates are added.
+
+## Scope & scientific limitations
+
+This is a research-support interface, not a validated drug-discovery platform. Coordinate edits, PDBFixer preparation, Vina docking, and OpenMM integration are real calculations, but their scientific meaning depends on preparation choices, force fields, protonation/tautomer states, sampling, controls, and expert review. Vina scores are not measured affinities. The starter MD workflow is protein-only, implicit-solvent, and deliberately bounded; it is not an equilibrated production protein–ligand simulation. Added primitive atoms remain unoptimized unless they pass through a preparation workflow. The app does not yet calculate RBFE or perform a commercial chemical-space search. It is not for clinical, diagnostic, therapeutic, or patient-specific decision-making.
+
+Advanced tool cards are intentionally marked as requiring an external validated compute backend rather than showing fabricated scientific output.
+
+## Quality checks
+
+```bash
+cd /Users/batikanor2/Documents/development/personal-git/playmolecule-local
+npm run typecheck
+npm run build
+```
